@@ -1,0 +1,22 @@
+# Python 3.11+ (developed on 3.11.15)
+
+# Data
+pandas==2.3.3
+numpy==2.4.6
+pyarrow==25.0.1
+kagglehub==1.0.2
+
+# Modelling
+scikit-learn==1.9.1
+xgboost==3.2.0
+optuna==5.0.0
+lifelines==0.30.3
+scipy==1.17.1
+
+# Visualisation
+matplotlib==3.11.2
+seaborn==0.13.2
+
+# Notebooks
+jupyter==1.1.1
+ipykernel==7.3.0
