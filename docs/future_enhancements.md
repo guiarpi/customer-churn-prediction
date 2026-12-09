@@ -4,7 +4,9 @@ The roadmap for bringing this project up to the standard of the rest of the port
 (ga4-product-analytics, cost-sensitive-fraud-detection). Each item comes from a specific gap
 found in the review of 9 Dec 2026, not from generic best practice.
 
-**Current state (2026-12-09):**
+**Current state (2026-12-09, end of Phase 1):** Phases 0 and 1 are done (E1–E6).
+
+**State at the review (2026-12-09):**
 - Six notebooks (00 to 05) run end to end on a local venv (Python 3.12, pinned versions).
 - Every headline number reproduces, except the two tree models in notebook 03, where Optuna
   finds different settings on a different machine.
@@ -23,12 +25,12 @@ found in the review of 9 Dec 2026, not from generic best practice.
 
 | # | Enhancement | Phase | Status | Effort (hrs) | Impact | Risk | Prerequisite |
 |---|---|---|---|---|---|---|---|
-| E1 | Planning docs, lock file, attribution-free history | 0 | in progress | 2–3 | Medium | Low | — |
+| E1 | Planning docs, lock file, attribution-free history | 0 | ✅ done | 2–3 | Medium | Low | — |
 | E2 | Verify the IBM extended dataset | 0 | ✅ done | 1 | High | Low | — |
-| E3 | `churn/` package: move notebook logic into tested modules | 1 | planned | 6–8 | High | Medium | E1 |
-| E4 | pytest suite on cost, survival, CLV, targeting, experiment maths | 1 | planned | 4–6 | High | Low | E3 |
-| E5 | Pinned tuned parameters (`params/tuned_params.json`, `RETUNE` flag) | 1 | planned | 1 | Medium | Low | E3 |
-| E6 | `results/summary.json` as the single source of every documented number | 1 | planned | 2–3 | High | Low | E3 |
+| E3 | `churn/` package: move notebook logic into tested modules | 1 | ✅ done | 6–8 | High | Medium | E1 |
+| E4 | pytest suite on cost, survival, CLV, targeting, experiment maths | 1 | ✅ done | 4–6 | High | Low | E3 |
+| E5 | Pinned tuned parameters (`params/tuned_params.json`, `RETUNE` flag) | 1 | ✅ done | 1 | Medium | Low | E3 |
+| E6 | `results/summary.json` as the single source of every documented number | 1 | ✅ done | 2–3 | High | Low | E3 |
 | E7 | Survival with delayed entry (left truncation from the Q3 window) | 2 | planned | 3–4 | High | Medium | E2, E3 |
 | E8 | One value definition: survival-based value of a save, 24-month discounted horizon | 2 | planned | 3–4 | High | Medium | E7 |
 | E9 | Survival 12-month risk for targeting; classifier as a cross-check | 2 | planned | 2–3 | High | Low | E7, E8 |

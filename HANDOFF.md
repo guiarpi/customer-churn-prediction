@@ -2,7 +2,7 @@
 
 **For:** any agent or person picking up this repo.
 
-**As of:** 9 Dec 2026. Phase 0 (groundwork) is in progress.
+**As of:** 9 Dec 2026. Phases 0 and 1 are done; Phase 2 (method fixes) is next.
 
 Read this first, then `CLAUDE.md` (local and gitignored: conventions and commands), then
 `docs/future_enhancements.md` (the roadmap, E1–E19). Section 5 is the agreed to-do list, in
@@ -14,12 +14,12 @@ order.
 
 | Item | State |
 |---|---|
-| Branch | `main`. One local commit (`e9fdb38`), **not pushed**: the GitHub repo does not exist yet |
-| Notebooks | 00–05 run end to end locally (9 Dec 2026, Python 3.12.6, `venv/`, pinned `requirements.txt`) |
-| Reproducibility | 00, 01, 02, 04, 05 reproduce the committed numbers. 03's tree models do not: Optuna takes a different path on another machine (RF $15.7k → $15.2k, XGB $15.6k → $15.3k). Fixed by E5 |
-| Data | Kaggle `blastchar/telco-customer-churn` via kagglehub (IBM GitHub mirror as fallback). IBM extended release verified (E2) and cached by kagglehub, not yet wired into the code |
-| Tests / CI | None yet (E4, E18) |
-| Docs numbers | Typed by hand in README and FINDINGS. 03's rows are stale after the re-run. Being replaced by `summary.json` + `build_docs.py` (E6, E16) |
+| Branch | `main`, local only, **not pushed**: the GitHub repo does not exist yet |
+| Notebooks | `notebooks/00–05` run end to end (9 Dec 2026, Python 3.12.6, `venv/`, `pip install -e .`). They import the `churn/` package; 03 takes about 1 minute with pinned parameters |
+| Reproducibility | Deterministic on this machine: two full runs give an identical `summary.json`. Across machines, the tree models (RF, XGBoost) still differ by a few hundred dollars even with pinned parameters: currently RF $15.4k and XGB $15.3k, against $15.7k and $15.6k in the first cloud run. Logistic regression, survival and CLV numbers match the first run exactly |
+| Data | Kaggle `blastchar/telco-customer-churn` via kagglehub (IBM GitHub mirror as fallback). IBM extended release verified (E2) and cached by kagglehub, not yet wired into the code (E7, E12) |
+| Tests / CI | 34 pytest tests, offline, about 1.5 s (`python -m pytest`), plus `pyflakes churn tests`. Each key function was deliberately broken and the tests caught it. No CI yet (E18) |
+| Docs numbers | `results/summary.json` holds every headline number (E6). README and FINDINGS are still typed by hand until E16, and their RF/XGBoost figures ($15.7k / $15.6k, "about $200") are stale |
 | Dashboard | None yet (E15) |
 | Prep file | `Portfolio Reference/ChurnPrediction_InterviewPrep.md` (outside the repo) |
 
@@ -60,7 +60,8 @@ order.
 | 9 Dec 2026 | Review: method issues in 05, missing scaffolding, broken links, the repo not on GitHub | — |
 | 9 Dec 2026 | Local venv. Full re-run: everything reproduces except 03's tree models | uncommitted |
 | 9 Dec 2026 | E2: IBM extended data verified (same 7,043 customers; Q3 window; leakage columns found) | — |
-| 9 Dec 2026 | Replan agreed: E1–E19 in `docs/future_enhancements.md` | uncommitted |
+| 9 Dec 2026 | Replan agreed: E1–E19 in `docs/future_enhancements.md` | `957d24d` |
+| 9 Dec 2026 | Phase 1: `churn/` package, 34 tests, pinned tuning parameters, `summary.json`; notebooks moved to `notebooks/` and rewired; logistic regression seeded | see git log |
 
 ---
 
@@ -78,16 +79,13 @@ order.
 
 ## 5 · Next steps, in order
 
-1. **Finish Phase 0 (E1):**
-   - Lock file and dev requirements.
-   - Rewrite the unpushed commit without attribution. Ask first.
-2. **Phase 1 (E3–E6):** the package, tests, pinned parameters and `summary.json`. Numbers must
-   not move.
-3. **Phase 2 (E7–E11):** delayed entry, one value definition, survival risk for targeting, AFT,
+Phases 0 (E1, E2) and 1 (E3–E6) are done.
+
+1. **Phase 2 (E7–E11):** delayed entry, one value definition, survival risk for targeting, AFT,
    ratio sensitivity.
-4. **Phase 3 (E12–E14):** churn reasons and CLTV, the SQL layer, the experiment notebook.
-5. **Phase 4 (E15–E17):** dashboard, `build_docs.py`, README and FINDINGS rewrite.
-6. **Phase 5 (E18–E19):** CI, then publish (licence check, secret scan, owner's approval).
+2. **Phase 3 (E12–E14):** churn reasons and CLTV, the SQL layer, the experiment notebook.
+3. **Phase 4 (E15–E17):** dashboard, `build_docs.py`, README and FINDINGS rewrite.
+4. **Phase 5 (E18–E19):** CI, then publish (licence check, secret scan, owner's approval).
 
 **Always, after any of the above:**
 - Re-run the affected notebooks.
@@ -119,6 +117,15 @@ the cached copy is quiet. Re-run 00 after the cache exists before committing out
 **Contract labels differ between releases.** The 11.1.3 release writes `Month-to-Month`,
 `One Year` and `Two Year`, while Telco writes `Month-to-month`. Normalise before joining.
 
+**Logistic regression with `solver="saga"` needs `random_state`.** saga shuffles the data, so without
+a seed every run differs in the fourth decimal (found 9 Dec 2026). `models.make_lr()` and the notebook
+02 sweep are seeded, and a test guards it.
+
+**Tree models don't reproduce bit-for-bit across machines,** even with pinned parameters and seeds:
+RF and XGBoost savings moved by $250–$350 between the cloud run and this Mac. When CI re-runs the
+notebooks (E18), compare its `summary.json` with the committed one *with a tolerance* for the tree
+models. Exact comparison only works for the logistic regression, survival and CLV sections.
+
 **Python 3.11 is not installed on the owner's Mac.** The venv uses 3.12, while the README says
 3.11+.
 
@@ -128,8 +135,11 @@ the cached copy is quiet. Re-run 00 after the cache exists before committing out
 
 | What | Where |
 |---|---|
-| Notebooks | repo root (move to `notebooks/` in E3) |
-| Shared code | `churn_utils.py` (becomes the `churn/` package in E3) |
+| Notebooks | `notebooks/` (run from there; they import the installed `churn` package) |
+| Shared code | `churn/`: config (all assumptions), data, costs, survival, targeting, models, results, plotting |
+| Tests | `tests/` (pytest; synthetic fixtures in `conftest.py`) |
+| Pinned hyperparameters | `params/tuned_params.json` (03 rewrites it only with `RETUNE = True`) |
+| Headline numbers | `results/summary.json`: one section per notebook (eda, features, logistic, models, survival, clv) |
 | Plots | `plots/` (tracked) |
 | Raw and processed data | `data/` (gitignored, regenerated) |
 | IBM extended data | kagglehub cache: `ylchang/telco-customer-churn-1113` (5 files) and `yeanzc/telco-customer-churn-ibm-dataset` |
