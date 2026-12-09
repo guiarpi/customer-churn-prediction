@@ -1,0 +1,917 @@
+{
+  "clv": {
+    "active_customers": 5174,
+    "risk_threshold": 0.44,
+    "clv_cut": 701.255529,
+    "total_clv": 3667296.041987,
+    "total_clv_naive": 4564594.8,
+    "erosion": 0.196578,
+    "risk_clv_corr": 0.057785,
+    "segments": {
+      "Priority retention": {
+        "customers": 397,
+        "avg_p_churn": 0.5861,
+        "avg_monthly": 90.317506,
+        "avg_clv": 923.672135,
+        "total_clv": 366697.837788,
+        "value_at_risk": 214163.000649,
+        "pct_month_to_month": 0.984887,
+        "pct_fibre": 0.972292,
+        "share_of_value_at_risk": 0.30357
+      },
+      "Low-cost / no intervention": {
+        "customers": 285,
+        "avg_p_churn": 0.588867,
+        "avg_monthly": 66.022456,
+        "avg_clv": 531.070321,
+        "total_clv": 151355.041525,
+        "value_at_risk": 90046.438699,
+        "pct_month_to_month": 1.0,
+        "pct_fibre": 0.680702,
+        "share_of_value_at_risk": 0.127638
+      },
+      "Upsell candidates": {
+        "customers": 2190,
+        "avg_p_churn": 0.127026,
+        "avg_monthly": 86.457603,
+        "avg_clv": 1060.40742,
+        "total_clv": 2322292.250393,
+        "value_at_risk": 287536.284568,
+        "pct_month_to_month": 0.2379,
+        "pct_fibre": 0.53653,
+        "share_of_value_at_risk": 0.407574
+      },
+      "Monitor only": {
+        "customers": 2302,
+        "avg_p_churn": 0.124049,
+        "avg_monthly": 31.699023,
+        "avg_clv": 359.2315,
+        "total_clv": 826950.912281,
+        "value_at_risk": 113736.725602,
+        "pct_month_to_month": 0.444396,
+        "pct_fibre": 0.019114,
+        "share_of_value_at_risk": 0.161218
+      }
+    },
+    "strategies": {
+      "everyone": {
+        "customers": 5174,
+        "expected_saves": 289.276665,
+        "value_recovered": 211644.734856,
+        "offer_spend": 310440.0,
+        "net_benefit": -98795.265144,
+        "roi": -0.318243
+      },
+      "month_to_month": {
+        "customers": 2220,
+        "expected_saves": 231.864726,
+        "value_recovered": 158235.715017,
+        "offer_spend": 133200.0,
+        "net_benefit": 25035.715017,
+        "roi": 0.187956
+      },
+      "all_high_risk": {
+        "customers": 682,
+        "expected_saves": 120.152613,
+        "value_recovered": 91262.831805,
+        "offer_spend": 40920.0,
+        "net_benefit": 50342.831805,
+        "roi": 1.230274
+      },
+      "priority": {
+        "customers": 397,
+        "expected_saves": 69.804504,
+        "value_recovered": 64248.900195,
+        "offer_spend": 23820.0,
+        "net_benefit": 40428.900195,
+        "roi": 1.697267
+      },
+      "expected_value": {
+        "customers": 1235,
+        "expected_saves": 169.303065,
+        "value_recovered": 142315.648397,
+        "offer_spend": 74100.0,
+        "net_benefit": 68215.648397,
+        "roi": 0.920589
+      }
+    },
+    "ev_below_risk_threshold": {
+      "customers": 592,
+      "avg_p_churn": 0.309097,
+      "avg_clv": 994.159045,
+      "net_benefit": 17286.832065
+    },
+    "high_risk_skipped_by_ev": {
+      "customers": 39,
+      "avg_clv": 307.849899
+    },
+    "break_even_save_rate_priority": {
+      "offer_20": 0.037075,
+      "offer_40": 0.074149,
+      "offer_60": 0.111224,
+      "offer_100": 0.185373,
+      "offer_150": 0.278059
+    },
+    "ev_net_benefit_grid": {
+      "offer_20": {
+        "save_0.1": 22738.549466,
+        "save_0.2": 78333.203479,
+        "save_0.3": 141106.054526,
+        "save_0.5": 273010.734939
+      },
+      "offer_40": {
+        "save_0.1": 6274.23877,
+        "save_0.2": 45477.098932,
+        "save_0.3": 97940.739931,
+        "save_0.5": 218518.325002
+      },
+      "offer_60": {
+        "save_0.1": 1008.903229,
+        "save_0.2": 25294.32258,
+        "save_0.3": 68215.648397,
+        "save_0.5": 175573.297747
+      },
+      "offer_100": {
+        "save_0.1": 0.0,
+        "save_0.2": 5369.829763,
+        "save_0.3": 30544.261583,
+        "save_0.5": 113692.747329
+      },
+      "offer_150": {
+        "save_0.1": 0.0,
+        "save_0.2": 328.965362,
+        "save_0.3": 8054.744645,
+        "save_0.5": 63235.806449
+      }
+    },
+    "ev_n_targeted_grid": {
+      "offer_20": {
+        "save_0.1": 1235,
+        "save_0.2": 2137,
+        "save_0.3": 2600,
+        "save_0.5": 3153
+      },
+      "offer_40": {
+        "save_0.1": 489,
+        "save_0.2": 1235,
+        "save_0.3": 1782,
+        "save_0.5": 2401
+      },
+      "offer_60": {
+        "save_0.1": 104,
+        "save_0.2": 798,
+        "save_0.3": 1235,
+        "save_0.5": 1916
+      },
+      "offer_100": {
+        "save_0.1": 0,
+        "save_0.2": 247,
+        "save_0.3": 685,
+        "save_0.5": 1235
+      },
+      "offer_150": {
+        "save_0.1": 0,
+        "save_0.2": 25,
+        "save_0.3": 247,
+        "save_0.5": 798
+      }
+    },
+    "priority_roi_grid": {
+      "offer_20": {
+        "save_0.1": 1.697267,
+        "save_0.2": 4.394534,
+        "save_0.3": 7.091801,
+        "save_0.5": 12.486335
+      },
+      "offer_40": {
+        "save_0.1": 0.348634,
+        "save_0.2": 1.697267,
+        "save_0.3": 3.045901,
+        "save_0.5": 5.743168
+      },
+      "offer_60": {
+        "save_0.1": -0.100911,
+        "save_0.2": 0.798178,
+        "save_0.3": 1.697267,
+        "save_0.5": 3.495445
+      },
+      "offer_100": {
+        "save_0.1": -0.460547,
+        "save_0.2": 0.078907,
+        "save_0.3": 0.61836,
+        "save_0.5": 1.697267
+      },
+      "offer_150": {
+        "save_0.1": -0.640364,
+        "save_0.2": -0.280729,
+        "save_0.3": 0.078907,
+        "save_0.5": 0.798178
+      }
+    },
+    "call_list": {
+      "customers": 1235,
+      "net_benefit": 68215.648397,
+      "top_k_for_share": {
+        "0.5": 291,
+        "0.8": 608
+      }
+    }
+  },
+  "eda": {
+    "customers": 7043,
+    "churners": 1869,
+    "churn_rate": 0.26537,
+    "revenue_share_lost": 0.305034,
+    "total_charges_blanks": 11,
+    "churn_rate_by": {
+      "Contract": {
+        "Month-to-month": 0.427097,
+        "One year": 0.112695,
+        "Two year": 0.028319
+      },
+      "PaymentMethod": {
+        "Electronic check": 0.452854,
+        "Mailed check": 0.191067,
+        "Bank transfer (automatic)": 0.167098,
+        "Credit card (automatic)": 0.152431
+      },
+      "tenure_band": {
+        "0-12m": 0.474382,
+        "13-24m": 0.287109,
+        "25-48m": 0.20389,
+        "49-72m": 0.095132
+      },
+      "InternetService": {
+        "Fiber optic": 0.418928,
+        "DSL": 0.189591,
+        "No": 0.07405
+      }
+    },
+    "share_of_churners_by": {
+      "Contract": {
+        "Month-to-month": 0.8855,
+        "One year": 0.088818,
+        "Two year": 0.025682
+      },
+      "PaymentMethod": {
+        "Electronic check": 0.573034,
+        "Mailed check": 0.164794,
+        "Bank transfer (automatic)": 0.138042,
+        "Credit card (automatic)": 0.124131
+      },
+      "tenure_band": {
+        "0-12m": 0.554842,
+        "13-24m": 0.157303,
+        "25-48m": 0.17389,
+        "49-72m": 0.113965
+      },
+      "InternetService": {
+        "Fiber optic": 0.693954,
+        "DSL": 0.245586,
+        "No": 0.06046
+      }
+    },
+    "addon_churn": {
+      "OnlineSecurity": {
+        "churn_with": 0.146112,
+        "churn_without": 0.417667
+      },
+      "OnlineBackup": {
+        "churn_with": 0.215315,
+        "churn_without": 0.399288
+      },
+      "DeviceProtection": {
+        "churn_with": 0.225021,
+        "churn_without": 0.391276
+      },
+      "TechSupport": {
+        "churn_with": 0.151663,
+        "churn_without": 0.416355
+      },
+      "StreamingTV": {
+        "churn_with": 0.300702,
+        "churn_without": 0.335231
+      },
+      "StreamingMovies": {
+        "churn_with": 0.299414,
+        "churn_without": 0.336804
+      }
+    },
+    "median_tenure": {
+      "churned": 10.0,
+      "retained": 38.0
+    },
+    "corr_with_churn": {
+      "gender": 0.008612,
+      "SeniorCitizen": 0.150889,
+      "Partner": -0.150448,
+      "Dependents": -0.164221,
+      "tenure": -0.352229,
+      "PhoneService": 0.011942,
+      "MultipleLines": 0.040102,
+      "OnlineSecurity": -0.171226,
+      "OnlineBackup": -0.082255,
+      "DeviceProtection": -0.06616,
+      "TechSupport": -0.164674,
+      "StreamingTV": 0.063228,
+      "StreamingMovies": 0.061382,
+      "PaperlessBilling": 0.191825,
+      "MonthlyCharges": 0.193356,
+      "TotalCharges": -0.199484,
+      "InternetService_DSL": -0.124214,
+      "InternetService_Fiber optic": 0.30802,
+      "InternetService_No": -0.22789,
+      "Contract_Month-to-month": 0.405103,
+      "Contract_One year": -0.17782,
+      "Contract_Two year": -0.302253,
+      "PaymentMethod_Bank transfer (automatic)": -0.117937,
+      "PaymentMethod_Credit card (automatic)": -0.134302,
+      "PaymentMethod_Electronic check": 0.301919,
+      "PaymentMethod_Mailed check": -0.091683
+    }
+  },
+  "features": {
+    "n_features": 27,
+    "features": [
+      "female",
+      "senior",
+      "Partner",
+      "Dependents",
+      "PhoneService",
+      "MultipleLines",
+      "PaperlessBilling",
+      "OnlineSecurity",
+      "OnlineBackup",
+      "DeviceProtection",
+      "TechSupport",
+      "StreamingTV",
+      "StreamingMovies",
+      "tenure",
+      "MonthlyCharges",
+      "tenure_band",
+      "n_services",
+      "has_protection",
+      "auto_pay",
+      "charge_drift",
+      "InternetService_DSL",
+      "InternetService_Fiber_optic",
+      "Contract_Month-to-month",
+      "Contract_One_year",
+      "PaymentMethod_Bank_transfer_automatic",
+      "PaymentMethod_Electronic_check",
+      "PaymentMethod_Mailed_check"
+    ],
+    "blank_total_charges_filled": 11,
+    "split": {
+      "test": {
+        "customers": 1409,
+        "churners": 374,
+        "churn_rate": 0.265436
+      },
+      "train": {
+        "customers": 5634,
+        "churners": 1495,
+        "churn_rate": 0.265353
+      }
+    },
+    "churn_rate_by_n_services": {
+      "1": 0.109177,
+      "2": 0.309662,
+      "3": 0.449173,
+      "4": 0.364767,
+      "5": 0.313449,
+      "6": 0.255507,
+      "7": 0.224852,
+      "8": 0.124051,
+      "9": 0.052885
+    }
+  },
+  "logistic": {
+    "selected": {
+      "penalty": "l1",
+      "C": 0.1,
+      "cv_log_loss": 0.418121,
+      "cv_roc_auc": 0.844236,
+      "cv_pr_auc": 0.657366
+    },
+    "dropped_by_l1": [
+      "DeviceProtection",
+      "MonthlyCharges",
+      "Partner",
+      "PaymentMethod_Bank_transfer_automatic",
+      "PaymentMethod_Mailed_check",
+      "n_services"
+    ],
+    "test_n": 1409,
+    "test_churners": 374,
+    "test_roc_auc": 0.839854,
+    "test_pr_auc": 0.628568,
+    "threshold": 0.44,
+    "threshold_hindsight": 0.48,
+    "mean_churner_value": 538.993204,
+    "break_even_probability": 0.371062,
+    "do_nothing_cost": 195947.28,
+    "ceiling_saving": 36344.184,
+    "pct_of_ceiling": 0.436785,
+    "strategies": {
+      "perfect": {
+        "n_targeted": 374,
+        "churners_targeted": 374,
+        "precision": 1.0,
+        "recall": 1.0,
+        "saving": 36344.184
+      },
+      "do_nothing": {
+        "n_targeted": 0,
+        "churners_targeted": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "saving": 0.0
+      },
+      "everyone": {
+        "n_targeted": 1409,
+        "churners_targeted": 374,
+        "precision": 0.265436,
+        "recall": 1.0,
+        "saving": -25755.816
+      },
+      "rule_month_to_month": {
+        "n_targeted": 773,
+        "churners_targeted": 329,
+        "precision": 0.425614,
+        "recall": 0.879679,
+        "saving": 3987.42
+      },
+      "logistic_at_050": {
+        "n_targeted": 306,
+        "churners_targeted": 198,
+        "precision": 0.647059,
+        "recall": 0.529412,
+        "saving": 16033.356
+      },
+      "logistic_cost_optimal": {
+        "n_targeted": 380,
+        "churners_targeted": 228,
+        "precision": 0.6,
+        "recall": 0.609626,
+        "saving": 15874.584
+      }
+    }
+  },
+  "models": {
+    "test_n": 1409,
+    "do_nothing_cost": 195947.28,
+    "ceiling_saving": 36344.184,
+    "by_model": {
+      "rule_month_to_month": {
+        "roc_auc": null,
+        "pr_auc": null,
+        "threshold": 0.5,
+        "n_targeted": 773,
+        "precision": 0.425614,
+        "recall": 0.879679,
+        "saving": 3987.42,
+        "pct_of_ceiling": 0.109713
+      },
+      "logistic": {
+        "roc_auc": 0.839854,
+        "pr_auc": 0.628568,
+        "threshold": 0.44,
+        "n_targeted": 380,
+        "precision": 0.6,
+        "recall": 0.609626,
+        "saving": 15874.584,
+        "pct_of_ceiling": 0.436785,
+        "oof_train_saving": 72172.536,
+        "cv_pr_auc": 0.657366,
+        "brier_raw": 0.139,
+        "brier_calibrated": 0.139,
+        "mean_pred_raw": 0.267564,
+        "mean_pred_calibrated": 0.267564,
+        "ev_rule": {
+          "n_targeted": 410,
+          "saving": 16591.092
+        }
+      },
+      "random_forest": {
+        "roc_auc": 0.845589,
+        "pr_auc": 0.654855,
+        "threshold": 0.42,
+        "n_targeted": 388,
+        "precision": 0.603093,
+        "recall": 0.625668,
+        "saving": 15412.188,
+        "pct_of_ceiling": 0.424062,
+        "oof_train_saving": 70111.296,
+        "cv_pr_auc": 0.662916,
+        "brier_raw": 0.156711,
+        "brier_calibrated": 0.135671,
+        "mean_pred_raw": 0.39282,
+        "mean_pred_calibrated": 0.266857,
+        "ev_rule": {
+          "n_targeted": 416,
+          "saving": 17520.72
+        }
+      },
+      "xgboost": {
+        "roc_auc": 0.845451,
+        "pr_auc": 0.660995,
+        "threshold": 0.39,
+        "n_targeted": 412,
+        "precision": 0.597087,
+        "recall": 0.657754,
+        "saving": 15287.304,
+        "pct_of_ceiling": 0.420626,
+        "oof_train_saving": 72225.132,
+        "cv_pr_auc": 0.666618,
+        "brier_raw": 0.16331,
+        "brier_calibrated": 0.135035,
+        "mean_pred_raw": 0.409998,
+        "mean_pred_calibrated": 0.267988,
+        "ev_rule": {
+          "n_targeted": 416,
+          "saving": 17410.236
+        }
+      }
+    },
+    "bootstrap": {
+      "logistic": {
+        "mean": 15900.055494,
+        "lo": 12273.0426,
+        "hi": 19515.7326
+      },
+      "random_forest": {
+        "mean": 15453.08865,
+        "lo": 11877.6036,
+        "hi": 19065.0366,
+        "diff_vs_logistic": {
+          "mean": -446.966844,
+          "lo": -1807.2036,
+          "hi": 813.5136,
+          "p_better": 0.2535
+        }
+      },
+      "xgboost": {
+        "mean": 15322.15776,
+        "lo": 11695.5519,
+        "hi": 19031.6862,
+        "diff_vs_logistic": {
+          "mean": -577.897734,
+          "lo": -1980.681,
+          "hi": 768.6483,
+          "p_better": 0.2055
+        }
+      },
+      "rule_month_to_month": {
+        "mean": 4038.054228,
+        "lo": -424.6281,
+        "hi": 8311.7154,
+        "diff_vs_logistic": {
+          "mean": -11862.001266,
+          "lo": -14341.4511,
+          "hi": -9271.2453,
+          "p_better": 0.0
+        }
+      }
+    },
+    "sensitivity_saving": {
+      "offer_20": {
+        "save_0.1": 5291.528,
+        "save_0.2": 20491.96,
+        "save_0.3": 37783.256,
+        "save_0.5": 75949.56
+      },
+      "offer_40": {
+        "save_0.1": 415.724,
+        "save_0.2": 10583.056,
+        "save_0.3": 24730.596,
+        "save_0.5": 58031.64
+      },
+      "offer_60": {
+        "save_0.1": -93.084,
+        "save_0.2": 4928.976,
+        "save_0.3": 15874.584,
+        "save_0.5": 45955.86
+      },
+      "offer_100": {
+        "save_0.1": 0.0,
+        "save_0.2": -95.96,
+        "save_0.3": 5102.46,
+        "save_0.5": 26457.64
+      },
+      "offer_150": {
+        "save_0.1": 0.0,
+        "save_0.2": 0.0,
+        "save_0.3": -143.94,
+        "save_0.5": 12322.44
+      }
+    },
+    "sensitivity_threshold": {
+      "offer_20": {
+        "save_0.1": 0.44,
+        "save_0.2": 0.23,
+        "save_0.3": 0.17,
+        "save_0.5": 0.07
+      },
+      "offer_40": {
+        "save_0.1": 0.73,
+        "save_0.2": 0.44,
+        "save_0.3": 0.31,
+        "save_0.5": 0.19
+      },
+      "offer_60": {
+        "save_0.1": 0.8,
+        "save_0.2": 0.55,
+        "save_0.3": 0.44,
+        "save_0.5": 0.26
+      },
+      "offer_100": {
+        "save_0.1": 0.88,
+        "save_0.2": 0.78,
+        "save_0.3": 0.56,
+        "save_0.5": 0.44
+      },
+      "offer_150": {
+        "save_0.1": 0.88,
+        "save_0.2": 0.88,
+        "save_0.3": 0.78,
+        "save_0.5": 0.55
+      }
+    },
+    "sensitivity_n_targeted": {
+      "offer_20": {
+        "save_0.1": 380,
+        "save_0.2": 628,
+        "save_0.3": 740,
+        "save_0.5": 981
+      },
+      "offer_40": {
+        "save_0.1": 64,
+        "save_0.2": 380,
+        "save_0.3": 513,
+        "save_0.5": 693
+      },
+      "offer_60": {
+        "save_0.1": 13,
+        "save_0.2": 249,
+        "save_0.3": 380,
+        "save_0.5": 572
+      },
+      "offer_100": {
+        "save_0.1": 0,
+        "save_0.2": 29,
+        "save_0.3": 243,
+        "save_0.5": 380
+      },
+      "offer_150": {
+        "save_0.1": 0,
+        "save_0.2": 0,
+        "save_0.3": 29,
+        "save_0.5": 249
+      }
+    },
+    "oof_roc_auc_all_customers": 0.842869,
+    "tuned_params": {
+      "Random Forest": {
+        "n_estimators": 300,
+        "max_depth": 10,
+        "min_samples_leaf": 18,
+        "max_features": 0.3747
+      },
+      "XGBoost": {
+        "n_estimators": 600,
+        "learning_rate": 0.0136,
+        "max_depth": 3,
+        "min_child_weight": 3.0975,
+        "subsample": 0.8429,
+        "colsample_bytree": 0.4421,
+        "reg_lambda": 0.1568
+      }
+    }
+  },
+  "survival": {
+    "events": 1869,
+    "censored": 5174,
+    "km_survival": {
+      "1": 0.945961,
+      "6": 0.884826,
+      "12": 0.8432,
+      "24": 0.788736,
+      "36": 0.748545,
+      "72": 0.59279
+    },
+    "km_by_group": {
+      "Contract": {
+        "Month-to-month": {
+          "customers": 3875,
+          "S12": 0.703097,
+          "S24": 0.585915,
+          "S72": 0.128952,
+          "median_months": 35.0
+        },
+        "One year": {
+          "customers": 1473,
+          "S12": 0.990808,
+          "S24": 0.978272,
+          "S72": 0.568146,
+          "median_months": null
+        },
+        "Two year": {
+          "customers": 1695,
+          "S12": 1.0,
+          "S24": 1.0,
+          "S72": 0.935739,
+          "median_months": null
+        }
+      },
+      "InternetService": {
+        "DSL": {
+          "customers": 2421,
+          "S12": 0.868143,
+          "S24": 0.831141,
+          "S72": 0.722262,
+          "median_months": null
+        },
+        "Fiber optic": {
+          "customers": 3096,
+          "S12": 0.784207,
+          "S24": 0.701661,
+          "S72": 0.417006,
+          "median_months": 65.0
+        },
+        "No": {
+          "customers": 1526,
+          "S12": 0.935173,
+          "S24": 0.926283,
+          "S72": 0.901539,
+          "median_months": null
+        }
+      },
+      "PaymentMethod": {
+        "Bank transfer (automatic)": {
+          "customers": 1544,
+          "S12": 0.931131,
+          "S24": 0.90222,
+          "S72": 0.745181,
+          "median_months": null
+        },
+        "Credit card (automatic)": {
+          "customers": 1522,
+          "S12": 0.944802,
+          "S24": 0.912765,
+          "S72": 0.757718,
+          "median_months": null
+        },
+        "Electronic check": {
+          "customers": 2365,
+          "S12": 0.727032,
+          "S24": 0.624107,
+          "S72": 0.294536,
+          "median_months": 47.0
+        },
+        "Mailed check": {
+          "customers": 1612,
+          "S12": 0.82811,
+          "S24": 0.796522,
+          "S72": 0.72624,
+          "median_months": null
+        }
+      },
+      "protection": {
+        "Neither": {
+          "customers": 4079,
+          "S12": 0.769779,
+          "S24": 0.699724,
+          "S72": 0.458979,
+          "median_months": 68.0
+        },
+        "Security or support": {
+          "customers": 2964,
+          "S12": 0.938754,
+          "S24": 0.900557,
+          "S72": 0.729353,
+          "median_months": null
+        }
+      }
+    },
+    "logrank": {
+      "Contract": {
+        "chi2": 2352.872538,
+        "p_value": 0.0
+      },
+      "PaymentMethod": {
+        "chi2": 865.239463,
+        "p_value": 0.0
+      },
+      "InternetService": {
+        "chi2": 520.120608,
+        "p_value": 0.0
+      },
+      "protection": {
+        "chi2": 466.973171,
+        "p_value": 0.0
+      },
+      "Partner": {
+        "chi2": 423.543082,
+        "p_value": 0.0
+      },
+      "Dependents": {
+        "chi2": 232.699042,
+        "p_value": 0.0
+      },
+      "PaperlessBilling": {
+        "chi2": 189.511486,
+        "p_value": 0.0
+      },
+      "SeniorCitizen": {
+        "chi2": 109.489693,
+        "p_value": 0.0
+      },
+      "gender": {
+        "chi2": 0.525707,
+        "p_value": 0.468417
+      }
+    },
+    "concordance": {
+      "train": 0.867716,
+      "test": 0.853365,
+      "test_stratified": 0.855129
+    },
+    "ph_violators_unstratified": [
+      "One_year",
+      "Pay_mailed_check",
+      "MultipleLines",
+      "StreamingTV",
+      "TechSupport",
+      "Pay_electronic_check",
+      "StreamingMovies",
+      "OnlineSecurity"
+    ],
+    "hazard_ratios_unstratified": {
+      "senior": 0.926282,
+      "Partner": 0.620776,
+      "Dependents": 0.872391,
+      "PhoneService": 1.067619,
+      "MultipleLines": 0.651963,
+      "PaperlessBilling": 1.247241,
+      "OnlineSecurity": 0.538112,
+      "OnlineBackup": 0.522091,
+      "DeviceProtection": 0.723873,
+      "TechSupport": 0.682191,
+      "StreamingTV": 0.974695,
+      "StreamingMovies": 0.885051,
+      "Fiber_optic": 3.515096,
+      "DSL": 2.311842,
+      "Pay_electronic_check": 1.930266,
+      "Pay_mailed_check": 1.791837,
+      "Pay_bank_transfer": 0.992579,
+      "Month_to_month": 11.052728,
+      "One_year": 2.093643
+    },
+    "hazard_ratios_stratified": {
+      "senior": 0.925557,
+      "Partner": 0.640747,
+      "Dependents": 0.878424,
+      "PhoneService": 1.080904,
+      "MultipleLines": 0.658542,
+      "PaperlessBilling": 1.226712,
+      "OnlineSecurity": 0.555498,
+      "OnlineBackup": 0.532206,
+      "DeviceProtection": 0.743518,
+      "TechSupport": 0.711713,
+      "StreamingTV": 0.979044,
+      "StreamingMovies": 0.904057,
+      "Fiber_optic": 2.894183,
+      "DSL": 1.973162,
+      "Pay_electronic_check": 1.854879,
+      "Pay_mailed_check": 1.7736,
+      "Pay_bank_transfer": 0.993711
+    },
+    "active_customers": 5174,
+    "median_reached_share": 0.551991,
+    "extrapolated_share": 0.510823,
+    "by_contract": {
+      "Month-to-month": {
+        "customers": 2220,
+        "p_churn_12m": 0.222996,
+        "median_remaining_median": 34.0,
+        "median_reached": 0.98018,
+        "expected_months_24": 18.658624
+      },
+      "One year": {
+        "customers": 1307,
+        "p_churn_12m": 0.058984,
+        "median_remaining_median": 80.0,
+        "median_reached": 0.520275,
+        "expected_months_24": 22.499932
+      },
+      "Two year": {
+        "customers": 1647,
+        "p_churn_12m": 0.006548,
+        "median_remaining_median": null,
+        "median_reached": 0.0,
+        "expected_months_24": 23.834971
+      }
+    }
+  }
+}
