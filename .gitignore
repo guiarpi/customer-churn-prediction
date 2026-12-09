@@ -26,3 +26,8 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Private: Claude session guides, interview/career material, kickoff prompt
+CLAUDE.md
+CLAUDE.local.md
+_private/

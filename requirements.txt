@@ -1,22 +1,24 @@
-# Python 3.11+ (developed on 3.11.15)
+# Python 3.11+ (developed on 3.11.15, re-run on 3.12.6)
+# Version ranges. The exact versions behind the committed outputs are in requirements-lock.txt.
 
 # Data
-pandas==2.3.3
-numpy==2.4.6
-pyarrow==25.0.1
-kagglehub==1.0.2
+pandas>=2.2,<3
+numpy>=2.0,<3
+pyarrow>=15
+openpyxl>=3.1          # IBM extended release ships as .xlsx
+kagglehub>=1.0
 
 # Modelling
-scikit-learn==1.9.1
-xgboost==3.2.0
-optuna==5.0.0
-lifelines==0.30.3
-scipy==1.17.1
+scikit-learn>=1.8,<2   # LogisticRegression(l1_ratio=...) without `penalty`
+xgboost>=3.0,<4
+optuna>=4.0,<6
+lifelines>=0.30,<0.31
+scipy>=1.13
 
 # Visualisation
-matplotlib==3.11.2
-seaborn==0.13.2
+matplotlib>=3.9
+seaborn>=0.13,<0.14
 
 # Notebooks
-jupyter==1.1.1
-ipykernel==7.3.0
+jupyter>=1.1
+ipykernel>=6.29
