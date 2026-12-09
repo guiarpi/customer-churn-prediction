@@ -33,10 +33,19 @@ CV_FOLDS = 5
 # ---------------------------------------------------------------------------
 GROSS_MARGIN = 0.60        # share of monthly revenue that is profit
 OFFER_COST = 60.0          # $ per customer targeted: credit/discount plus contact cost
-SAVE_RATE = 0.30           # share of true churners who stay because of the offer
-RETAINED_MONTHS = 12       # months a saved churner is assumed to stay (notebooks 02-03)
-CLV_HORIZON_MONTHS = 24    # horizon for survival-based CLV (notebooks 04-05)
+SAVE_RATE = 0.30           # share of would-be churners kept for the horizon by the offer
+HORIZON_MONTHS = 24        # one value horizon everywhere: classifier cost model, CLV, targeting
 ANNUAL_DISCOUNT_RATE = 0.10
+
+# A saved churner is assumed to keep paying for the whole horizon. So the value of saving
+# a churner is a discounted 24-month annuity of their margin (costs.value_at_stake), and the
+# expected value an active customer puts at risk is that annuity weighted by their survival
+# model probability of having left by each month (targeting.value_at_risk).
+CLV_HORIZON_MONTHS = HORIZON_MONTHS  # alias kept for readability in the CLV code
+
+# The 11.1.3 release labels every customer with Quarter = Q3: the churn flag reads as
+# "left during one quarter". Notebook 04 tests that reading (delayed entry) and rejects it.
+OBSERVATION_WINDOW_MONTHS = 3
 
 # Survival tail: few customers pass 60 months, so the curve is extended beyond TAIL_START
 # at the hazard observed between TAIL_FIT_FROM and TAIL_START.

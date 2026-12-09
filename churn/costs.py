@@ -12,9 +12,24 @@ import pandas as pd
 from churn import config
 
 
-def value_at_stake(monthly_charges, months=config.RETAINED_MONTHS, margin=config.GROSS_MARGIN):
-    """Gross profit lost if a churner leaves = monthly charge x months x margin."""
-    return np.asarray(monthly_charges, dtype=float) * months * margin
+def discount_factors(months: int = config.HORIZON_MONTHS,
+                     annual_rate: float = config.ANNUAL_DISCOUNT_RATE) -> np.ndarray:
+    """Discount factor for months 1..months at an annual rate applied monthly."""
+    r = (1 + annual_rate) ** (1 / 12) - 1
+    return (1 + r) ** -np.arange(1, months + 1)
+
+
+def annuity_months(months: int = config.HORIZON_MONTHS,
+                   annual_rate: float = config.ANNUAL_DISCOUNT_RATE) -> float:
+    """Present value of one dollar a month for `months` months (about 21.9 for 24 at 10%)."""
+    return float(discount_factors(months, annual_rate).sum())
+
+
+def value_at_stake(monthly_charges, months=config.HORIZON_MONTHS, margin=config.GROSS_MARGIN,
+                   annual_rate=config.ANNUAL_DISCOUNT_RATE):
+    """Gross profit a churner takes with them over the horizon, discounted:
+    monthly charge x margin x annuity(months). This is also what saving them recovers."""
+    return np.asarray(monthly_charges, dtype=float) * margin * annuity_months(months, annual_rate)
 
 
 def campaign_cost(proba, y_true, value, threshold, offer_cost=config.OFFER_COST,

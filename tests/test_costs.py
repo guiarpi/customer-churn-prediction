@@ -4,9 +4,18 @@ import pytest
 from churn import config, costs
 
 
-def test_value_at_stake_is_charge_times_months_times_margin():
-    v = costs.value_at_stake([100.0, 50.0], months=12, margin=0.6)
+def test_value_at_stake_is_a_discounted_annuity_of_the_margin():
+    v = costs.value_at_stake([100.0, 50.0], months=12, margin=0.6, annual_rate=0.0)
     np.testing.assert_allclose(v, [720.0, 360.0])
+    v24 = costs.value_at_stake([100.0], months=24, margin=0.6, annual_rate=0.10)[0]
+    assert 0.6 * 100 * 21 < v24 < 0.6 * 100 * 24     # discounting takes about 9% off 24 months
+    assert costs.annuity_months(24, 0.10) == pytest.approx(costs.discount_factors(24, 0.10).sum())
+
+
+def test_discount_factors_compound_to_the_annual_rate():
+    d = costs.discount_factors(12, annual_rate=0.10)
+    assert d[-1] == pytest.approx(1 / 1.10)
+    assert np.all(np.diff(d) < 0)
 
 
 def test_doing_nothing_costs_the_value_of_all_churners(scored):
@@ -74,3 +83,5 @@ def test_paired_bootstrap_is_reproducible_and_centred(scored):
 def test_default_assumptions_are_the_documented_ones():
     assert (config.OFFER_COST, config.SAVE_RATE, config.GROSS_MARGIN) == (60.0, 0.30, 0.60)
     assert config.ANNUAL_DISCOUNT_RATE == 0.10
+    assert config.HORIZON_MONTHS == 24
+    assert not hasattr(config, "RETAINED_MONTHS")    # one horizon everywhere (E8)

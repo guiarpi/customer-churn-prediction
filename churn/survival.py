@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 from churn import config
+from churn.costs import discount_factors
 from churn.data import ADDONS
 
 
@@ -70,9 +71,8 @@ def conditional_survival(S_ext: np.ndarray, tenure, horizon: int = config.LIFETI
 
 
 def monthly_discount_factors(months: int, annual_rate: float = config.ANNUAL_DISCOUNT_RATE) -> np.ndarray:
-    """Discount factor for months 1..months at an annual rate applied monthly."""
-    r = (1 + annual_rate) ** (1 / 12) - 1
-    return (1 + r) ** -np.arange(1, months + 1)
+    """Discount factor for months 1..months (see costs.discount_factors)."""
+    return discount_factors(months, annual_rate)
 
 
 def remaining_lifetime(cond: np.ndarray, tenure, clv_horizon: int = config.CLV_HORIZON_MONTHS,
@@ -80,19 +80,26 @@ def remaining_lifetime(cond: np.ndarray, tenure, clv_horizon: int = config.CLV_H
                        tail_start: int = config.TAIL_START) -> pd.DataFrame:
     """Per-customer outputs from a conditional survival matrix (n, horizon):
 
-    p_churn_12m           probability of leaving within the next 12 months
-    median_remaining      months until conditional survival falls to 0.5 (NaN if beyond horizon)
-    expected_months_24    expected months retained in the next `clv_horizon` (area under the curve)
-    discounted_months_24  the same, discounted
-    uses_extrapolation    the CLV window passes the start of the extrapolated tail
+    p_churn_12m               probability of leaving within the next 12 months
+    p_churn_24m               probability of leaving within the next `clv_horizon` months
+    median_remaining          months until conditional survival falls to 0.5 (NaN if beyond horizon)
+    expected_months_24        expected months retained in the next `clv_horizon` (area under the curve)
+    discounted_months_24      the same, discounted: CLV = monthly x margin x this
+    discounted_months_lost_24 discounted months expected to be lost to churn in the horizon:
+                              value at risk = monthly x margin x this. The two discounted
+                              columns add up to the discounted annuity of the horizon.
+    uses_extrapolation        the CLV window passes the start of the extrapolated tail
     """
     horizon = np.arange(1, cond.shape[1] + 1)
     below = cond <= 0.5
     disc = monthly_discount_factors(clv_horizon, annual_rate)
+    window = cond[:, :clv_horizon]
     return pd.DataFrame({
         "p_churn_12m": 1 - cond[:, 11],
+        "p_churn_24m": 1 - cond[:, clv_horizon - 1],
         "median_remaining": np.where(below.any(axis=1), horizon[below.argmax(axis=1)], np.nan),
-        "expected_months_24": cond[:, :clv_horizon].sum(axis=1),
-        "discounted_months_24": (cond[:, :clv_horizon] * disc).sum(axis=1),
+        "expected_months_24": window.sum(axis=1),
+        "discounted_months_24": (window * disc).sum(axis=1),
+        "discounted_months_lost_24": ((1 - window) * disc).sum(axis=1),
         "uses_extrapolation": (np.asarray(tenure) + clv_horizon) > tail_start,
     })

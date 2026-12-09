@@ -59,6 +59,10 @@ def test_remaining_lifetime_outputs():
     assert fast["median_remaining"] == 7                 # exp(-0.1 * 7) < 0.5 <= exp(-0.1 * 6)
     assert fast["p_churn_12m"] == pytest.approx(1 - np.exp(-1.2))
     assert list(out["uses_extrapolation"]) == [False, True]
+    assert fast["p_churn_24m"] == pytest.approx(1 - np.exp(-2.4))
+    assert nobody_leaves["discounted_months_lost_24"] == pytest.approx(0.0)
+    annuity = survival.monthly_discount_factors(24).sum()
+    np.testing.assert_allclose(out["discounted_months_24"] + out["discounted_months_lost_24"], annuity)
 
 
 def test_discount_factors_compound_to_the_annual_rate():
