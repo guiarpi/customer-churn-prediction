@@ -2,7 +2,7 @@
 
 **For:** any agent or person picking up this repo.
 
-**As of:** 9 Dec 2026. Phases 0 and 1 are done; Phase 2 (method fixes) is next.
+**As of:** 9 Dec 2026. Phases 0–2 are done; Phase 3 (extensions) is next.
 
 Read this first, then `CLAUDE.md` (local and gitignored: conventions and commands), then
 `docs/future_enhancements.md` (the roadmap, E1–E19). Section 5 is the agreed to-do list, in
@@ -19,7 +19,7 @@ order.
 | Reproducibility | Deterministic on this machine: two full runs give an identical `summary.json`. Across machines, the tree models (RF, XGBoost) still differ by a few hundred dollars even with pinned parameters: currently RF $15.4k and XGB $15.3k, against $15.7k and $15.6k in the first cloud run. Logistic regression, survival and CLV numbers match the first run exactly |
 | Data | Kaggle `blastchar/telco-customer-churn` via kagglehub (IBM GitHub mirror as fallback). IBM extended release verified (E2) and cached by kagglehub, not yet wired into the code (E7, E12) |
 | Tests / CI | 34 pytest tests, offline, about 1.5 s (`python -m pytest`), plus `pyflakes churn tests`. Each key function was deliberately broken and the tests caught it. No CI yet (E18) |
-| Docs numbers | `results/summary.json` holds every headline number (E6). README and FINDINGS are still typed by hand until E16, and their RF/XGBoost figures ($15.7k / $15.6k, "about $200") are stale |
+| Docs numbers | `results/summary.json` holds every headline number (E6). **README and FINDINGS are stale:** they still show the pre-Phase-2 figures ($15.9k, $68.2k, 1,235 customers, 170% ROI, and the old recommendation 3). They get regenerated from `summary.json` in Phase 4 (E16, E17). Do not publish before then |
 | Dashboard | None yet (E15) |
 | Prep file | `Portfolio Reference/ChurnPrediction_InterviewPrep.md` (outside the repo) |
 
@@ -62,6 +62,7 @@ order.
 | 9 Dec 2026 | E2: IBM extended data verified (same 7,043 customers; Q3 window; leakage columns found) | — |
 | 9 Dec 2026 | Replan agreed: E1–E19 in `docs/future_enhancements.md` | `957d24d` |
 | 9 Dec 2026 | Phase 1: `churn/` package, 34 tests, pinned tuning parameters, `summary.json`; notebooks moved to `notebooks/` and rewired; logistic regression seeded | see git log |
+| 9 Dec 2026 | Phase 2: one 24-month discounted value horizon; survival-based value at risk; survival risk for targeting with the classifier as a cross-check; Q3 delayed-entry reading tested and rejected; AFT check; ratio sensitivity; `docs/methodology.md` | see git log |
 
 ---
 
@@ -73,19 +74,21 @@ order.
 | 9 Dec 2026 | Engineering: the full ga4-level setup (package, tests, CI, lock file, numbers generated from results) | Brings the repo up to the portfolio standard |
 | 9 Dec 2026 | Extra deliverables: Pages dashboard, DuckDB SQL layer, save-rate experiment design, planning docs + prep file | Owner's choice |
 | 9 Dec 2026 | Logistic regression stays the classifier | Ties the tuned trees in dollars, is calibrated and is explainable |
-| 9 Dec 2026 | Survival gets delayed entry (E7) | The 11.1.3 release shows churn = left during Q3; earlier leavers are missing |
+| 9 Dec 2026 | ~~Survival gets delayed entry (E7)~~ **Reversed the same day:** full history kept | Tested in notebook 04, Step 7: the tenure mix of the base rules the literal Q3 reading out by a factor of about 65. Absolute churn levels are caveated instead |
+| 9 Dec 2026 | One value horizon: 24 months discounted at 10%; a save lasts the horizon | Notebooks 02–03 used 12 months and 05 used 24; the save rate now reads "kept for 24 months" |
+| 9 Dec 2026 | Targeting uses survival value at risk (`save_rate × VaR > offer`); the classifier is a cross-check | The old `p_classifier × save × CLV` double-counted churn and mixed horizons |
+| 9 Dec 2026 | Matrix axes: 24-month risk (cut 50%) × full value (cut at the median) | CLV on the value axis shares a component with risk |
+| 9 Dec 2026 | Stratified Cox + tail extension stays; AFT is a documented check | Log-normal AFT fits contract types worse; same average value at risk |
 
 ---
 
 ## 5 · Next steps, in order
 
-Phases 0 (E1, E2) and 1 (E3–E6) are done.
+Phases 0 (E1, E2), 1 (E3–E6) and 2 (E7–E11) are done.
 
-1. **Phase 2 (E7–E11):** delayed entry, one value definition, survival risk for targeting, AFT,
-   ratio sensitivity.
-2. **Phase 3 (E12–E14):** churn reasons and CLTV, the SQL layer, the experiment notebook.
-3. **Phase 4 (E15–E17):** dashboard, `build_docs.py`, README and FINDINGS rewrite.
-4. **Phase 5 (E18–E19):** CI, then publish (licence check, secret scan, owner's approval).
+1. **Phase 3 (E12–E14):** churn reasons and CLTV, the SQL layer, the experiment notebook.
+2. **Phase 4 (E15–E17):** dashboard, `build_docs.py`, README and FINDINGS rewrite.
+3. **Phase 5 (E18–E19):** CI, then publish (licence check, secret scan, owner's approval).
 
 **Always, after any of the above:**
 - Re-run the affected notebooks.
@@ -126,6 +129,13 @@ RF and XGBoost savings moved by $250–$350 between the cloud run and this Mac. 
 notebooks (E18), compare its `summary.json` with the committed one *with a tolerance* for the tree
 models. Exact comparison only works for the logistic regression, survival and CLV sections.
 
+**Test-set and active-base campaign figures are not comparable.** Notebooks 02–03 price test-set churners as leaving *now*,
+which recovers the full 24-month value. Notebook 05 prices active customers by their expected loss over
+24 months. That is why "target everyone" is +$22k on the test set and −$169k on the active base.
+
+**Check every number quoted in narrative against the output.** In Phase 2 two drafted claims were wrong
+and were corrected before committing: "risk and value are positively related" (r = +0.06) and "$26 a head".
+
 **Python 3.11 is not installed on the owner's Mac.** The venv uses 3.12, while the README says
 3.11+.
 
@@ -144,5 +154,6 @@ models. Exact comparison only works for the logistic regression, survival and CL
 | Raw and processed data | `data/` (gitignored, regenerated) |
 | IBM extended data | kagglehub cache: `ylchang/telco-customer-churn-1113` (5 files) and `yeanzc/telco-customer-churn-ibm-dataset` |
 | Roadmap | `docs/future_enhancements.md` |
+| Method and reasoning | `docs/methodology.md` |
 | Original kickoff prompt | `_private/kickoff-customer-churn-prediction.md` (gitignored) |
 | Interview prep | `~/Documents/Claude/Career Development/Portfolio Reference/ChurnPrediction_InterviewPrep.md` |

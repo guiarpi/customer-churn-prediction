@@ -4,7 +4,7 @@ The roadmap for bringing this project up to the standard of the rest of the port
 (ga4-product-analytics, cost-sensitive-fraud-detection). Each item comes from a specific gap
 found in the review of 9 Dec 2026, not from generic best practice.
 
-**Current state (2026-12-09, end of Phase 1):** Phases 0 and 1 are done (E1–E6).
+**Current state (2026-12-09, end of Phase 2):** Phases 0–2 are done (E1–E11). The method is now consistent end to end (see `docs/methodology.md`); README and FINDINGS still carry the pre-Phase-2 numbers until Phase 4.
 
 **State at the review (2026-12-09):**
 - Six notebooks (00 to 05) run end to end on a local venv (Python 3.12, pinned versions).
@@ -31,11 +31,11 @@ found in the review of 9 Dec 2026, not from generic best practice.
 | E4 | pytest suite on cost, survival, CLV, targeting, experiment maths | 1 | ✅ done | 4–6 | High | Low | E3 |
 | E5 | Pinned tuned parameters (`params/tuned_params.json`, `RETUNE` flag) | 1 | ✅ done | 1 | Medium | Low | E3 |
 | E6 | `results/summary.json` as the single source of every documented number | 1 | ✅ done | 2–3 | High | Low | E3 |
-| E7 | Survival with delayed entry (left truncation from the Q3 window) | 2 | planned | 3–4 | High | Medium | E2, E3 |
-| E8 | One value definition: survival-based value of a save, 24-month discounted horizon | 2 | planned | 3–4 | High | Medium | E7 |
-| E9 | Survival 12-month risk for targeting; classifier as a cross-check | 2 | planned | 2–3 | High | Low | E7, E8 |
-| E10 | Parametric AFT model (Weibull / log-logistic) instead of the hand-made tail | 2 | planned | 2–3 | Medium | Low | E7 |
-| E11 | Sensitivity on the offer cost ÷ save rate ratio | 2 | planned | 1 | Low | Low | E8 |
+| E7 | Test the "left during Q3" reading (delayed entry): rejected, full history kept | 2 | ✅ done | 3–4 | High | Medium | E2, E3 |
+| E8 | One value definition: survival-based value of a save, 24-month discounted horizon | 2 | ✅ done | 3–4 | High | Medium | E7 |
+| E9 | Survival risk and value at risk for targeting; classifier as a cross-check | 2 | ✅ done | 2–3 | High | Low | E7, E8 |
+| E10 | Parametric AFT models (Weibull / log-logistic / log-normal) as a check on the hand-made tail | 2 | ✅ done | 2–3 | Medium | Low | E7 |
+| E11 | Sensitivity on the offer cost ÷ save rate ratio | 2 | ✅ done | 1 | Low | Low | E8 |
 | E12 | Notebook 06: churn reasons and CLV validated against IBM's CLTV | 3 | planned | 3–4 | High | Low | E2, E8 |
 | E13 | DuckDB SQL layer: customers, life table, segments, call list | 3 | planned | 4–5 | Medium | Low | E3 |
 | E14 | Notebook 07: experiment design for measuring the save rate | 3 | planned | 3–4 | High | Low | E8 |
@@ -163,19 +163,21 @@ outputs after a single re-run.
 - Each notebook writes its headline numbers under its own key.
 - Everything that shows a number reads it from there: docs, dashboard and prep file.
 
-## E7 — Survival with delayed entry
+## E7 — Test the "left during Q3" reading ✅ (outcome: rejected)
 
-**Why:** the data covers customers active during Q3. A customer with tenure 40 entered
-observation at about month 37; nobody who left earlier is in the data. Treating every history
-as observed from month 0 biases Kaplan-Meier and Cox towards survival in the early months.
+**Plan:** the 11.1.3 release labels everyone `Quarter = Q3`, so the plan was to add delayed
+entry (`entry = tenure − 3`).
 
-**Approach:**
-- Set `entry = max(tenure − 3, 0)` and use lifelines' `entry` argument (KM and Cox).
-- Compare the curves with and without it, and report the difference.
-- The 454 Joined customers enter at 0.
+**Result (notebook 04, Step 7, 9 Dec 2026):** the literal reading implies a 9.5% monthly
+churn rate and a 3-month median lifetime. The tenure mix of the base rules it out: it holds
+about 65% as many sixth-year customers as first-year ones. Delayed entry predicts about 1%;
+full history predicts about 72%.
 
-**Open question:** how exactly to treat the quarter boundary. Document the choice in
-`docs/methodology.md`.
+**Decision:**
+- Keep full history.
+- Document that absolute churn levels are probably inflated (the sample over-represents
+  churners), while rankings are robust.
+- The test stays in the notebook as evidence.
 
 ## E8 — One value definition
 
@@ -189,21 +191,30 @@ as observed from month 0 biases Kaplan-Meier and Cox towards survival in the ear
   `save_rate × m × margin × Σ disc_t · (1 − S(c+t | c))`, taken from survival alone.
 - Use the same horizon in the classifier's cost model.
 
-## E9 — Survival risk for targeting
+## E9 — Survival risk for targeting ✅
 
-**Change:** the targeting risk becomes the survival model's 12-month churn probability.
+**Decision rule:** `save_rate × VaR > offer_cost`, with VaR taken from the survival model.
 
-**New section:** the classifier stays as a cross-check, comparing the two rankings and where
-they disagree.
+**Matrix:**
+- Risk axis: 24-month churn probability, cut at 50%.
+- Value axis: full value (worth if kept), cut at the median.
 
-**Threshold:** the high-risk cut-off is recomputed on the active base.
+**Classifier cross-check (notebook 05, Step 6):**
+- Rank correlation with the survival risk is 0.80.
+- Weighted by value, 72% of its top 834 customers overlap with the expected-value list.
+- On its own threshold, the classifier earns $11.0k against $30.8k.
 
-## E10 — Parametric AFT
+## E10 — Parametric AFT ✅ (outcome: validates, does not replace)
 
-- Fit Weibull and log-logistic AFT models with delayed entry.
-- Choose by AIC and by calibration against KM.
-- Use the chosen model to replace or validate the hand-made tail extrapolation beyond month
-  60.
+**Models compared (notebook 04, Step 8):** Weibull, log-logistic and log-normal AFT.
+
+**The best by AIC (log-normal):**
+- ranks customers as well as Cox (test concordance 0.854 against 0.855);
+- fits contract types worse (one-year at month 72: 0.82 predicted against 0.59 observed);
+- expects the same average value at risk across the active base, with rank correlation 0.91.
+
+**Decision:** stratified Cox plus the tail extension stays. The extension is the more
+conservative of the two.
 
 ## E11 — Sensitivity on the ratio
 
@@ -217,7 +228,7 @@ Uses the IBM extended data:
 - Churn reasons and categories by segment (contract, internet, payment).
 - How many churners left for a competitor, which a retention offer can address, against
   reasons it cannot (moved, deceased).
-- Our survival CLV against IBM's `CLTV`: rank correlation, the biggest disagreements, and why.
+- Our survival CLV and value at risk against IBM's `CLTV`: rank correlation, the biggest disagreements, and why.
 - Why `Satisfaction Score` and `Churn Score` stay out of the models.
 
 ## E13 — DuckDB SQL layer
