@@ -1,0 +1,18 @@
+{
+  "_note": "Best parameters from the original 40-trial Optuna searches (24 Sep 2026, CV PR-AUC: RF 0.6631, XGBoost 0.6684), as printed to 4 decimals. Pinned because Optuna does not reproduce across machines. Overwritten only when notebook 03 runs with RETUNE = True.",
+  "Random Forest": {
+    "n_estimators": 300,
+    "max_depth": 10,
+    "min_samples_leaf": 18,
+    "max_features": 0.3747
+  },
+  "XGBoost": {
+    "n_estimators": 600,
+    "learning_rate": 0.0136,
+    "max_depth": 3,
+    "min_child_weight": 3.0975,
+    "subsample": 0.8429,
+    "colsample_bytree": 0.4421,
+    "reg_lambda": 0.1568
+  }
+}
