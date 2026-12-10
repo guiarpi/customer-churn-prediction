@@ -132,8 +132,8 @@
     "cross_check": {
       "spearman_classifier_vs_p24": 0.802492,
       "spearman_value_weighted": 0.840442,
-      "overlap_top_by_classifier": 1.40099,
-      "overlap_top_by_classifier_x_value": 1.485149
+      "overlap_top_by_classifier": 0.678657,
+      "overlap_top_by_classifier_x_value": 0.719424
     },
     "break_even_save_rate_priority": {
       "offer_20": 0.050163,
