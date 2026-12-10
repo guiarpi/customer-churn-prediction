@@ -80,7 +80,7 @@ def remaining_lifetime(cond: np.ndarray, tenure, clv_horizon: int = config.CLV_H
                        tail_start: int = config.TAIL_START) -> pd.DataFrame:
     """Per-customer outputs from a conditional survival matrix (n, horizon):
 
-    p_churn_12m               probability of leaving within the next 12 months
+    p_churn_3m, _6m, _12m     probability of leaving within the next 3, 6 and 12 months
     p_churn_24m               probability of leaving within the next `clv_horizon` months
     median_remaining          months until conditional survival falls to 0.5 (NaN if beyond horizon)
     expected_months_24        expected months retained in the next `clv_horizon` (area under the curve)
@@ -95,6 +95,8 @@ def remaining_lifetime(cond: np.ndarray, tenure, clv_horizon: int = config.CLV_H
     disc = monthly_discount_factors(clv_horizon, annual_rate)
     window = cond[:, :clv_horizon]
     return pd.DataFrame({
+        "p_churn_3m": 1 - cond[:, 2],
+        "p_churn_6m": 1 - cond[:, 5],
         "p_churn_12m": 1 - cond[:, 11],
         "p_churn_24m": 1 - cond[:, clv_horizon - 1],
         "median_remaining": np.where(below.any(axis=1), horizon[below.argmax(axis=1)], np.nan),

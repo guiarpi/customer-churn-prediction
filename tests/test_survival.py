@@ -58,6 +58,8 @@ def test_remaining_lifetime_outputs():
     assert 0 < fast["expected_months_24"] < 24
     assert fast["median_remaining"] == 7                 # exp(-0.1 * 7) < 0.5 <= exp(-0.1 * 6)
     assert fast["p_churn_12m"] == pytest.approx(1 - np.exp(-1.2))
+    assert fast["p_churn_3m"] == pytest.approx(1 - np.exp(-0.3))
+    assert fast["p_churn_6m"] == pytest.approx(1 - np.exp(-0.6))
     assert list(out["uses_extrapolation"]) == [False, True]
     assert fast["p_churn_24m"] == pytest.approx(1 - np.exp(-2.4))
     assert nobody_leaves["discounted_months_lost_24"] == pytest.approx(0.0)
