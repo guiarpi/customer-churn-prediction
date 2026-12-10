@@ -1,0 +1,67 @@
+# Re-run the whole analysis from scratch: download the data, execute notebooks 00 to 08,
+# and check the fresh results/summary.json against the committed one. Weekly, or by hand
+# from the Actions tab. Nothing is committed back.
+#
+# No secrets: kagglehub downloads both public datasets anonymously (the main file falls
+# back to IBM's GitHub copy if Kaggle is unreachable). Installs the pinned versions behind
+# the committed outputs. Random Forest and XGBoost are compared with a tolerance because
+# they do not reproduce bit-for-bit across machines (ci/compare_summary.py).
+name: run notebooks
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 5 * * 1"      # Mondays 05:23 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: run-notebooks
+  cancel-in-progress: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-lock.txt
+
+      - name: Install the pinned versions behind the committed outputs
+        run: |
+          pip install -r requirements-lock.txt
+          pip install -e .
+
+      - name: Keep the committed results for comparison
+        run: cp results/summary.json "$RUNNER_TEMP/committed_summary.json"
+
+      - name: Execute notebooks 00 to 08 in order
+        working-directory: notebooks
+        run: |
+          for nb in $(ls 0*.ipynb | sort); do
+            echo "::group::$nb"
+            jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=3600 "$nb"
+            echo "::endgroup::"
+          done
+
+      - name: Fresh results reproduce the committed ones
+        run: python ci/compare_summary.py "$RUNNER_TEMP/committed_summary.json" results/summary.json
+
+      - name: The dashboard builds from the fresh outputs
+        run: python build_dashboard.py
+
+      - name: Keep the fresh results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fresh-results
+          path: |
+            results/summary.json
+            notebooks/*.ipynb
+          retention-days: 14

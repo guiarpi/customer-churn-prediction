@@ -1,0 +1,50 @@
+# Offline checks on every push and pull request: lint, the pytest suite, and the generated
+# documents. No data download and no secrets: the tests use synthetic fixtures, and README
+# and FINDINGS are checked against the committed results/summary.json.
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt -r requirements-dev.txt
+          pip install -e .
+
+      - name: Lint (pyflakes)
+        run: python -m pyflakes churn tests ci build_docs.py build_dashboard.py
+
+      - name: Run tests
+        run: python -m pytest -q
+
+      - name: README and FINDINGS match the results, and every claim holds
+        run: python build_docs.py --check
