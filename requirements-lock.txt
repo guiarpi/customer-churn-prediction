@@ -1,4 +1,4 @@
-# Exact versions behind the committed outputs (Python 3.12.6, macOS arm64, 9 Dec 2026).
+# Exact versions behind the committed outputs (Python 3.12.6, macOS arm64, 10 Dec 2026).
 # Regenerate with: pip freeze --exclude-editable > requirements-lock.txt (then restore this header)
 alembic==1.20.1
 anyio==4.16.0
@@ -24,6 +24,7 @@ contourpy==1.4.0
 cycler==0.12.1
 debugpy==1.8.22
 defusedxml==0.7.1
+duckdb==2.0.1
 et_xmlfile==2.0.0
 executing==2.3.0
 fastjsonschema==2.22.3
