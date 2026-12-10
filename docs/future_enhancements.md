@@ -42,8 +42,8 @@ found in the review of 9 Dec 2026, not from generic best practice.
 | E15 | Retention dashboard on GitHub Pages (Jinja templates, ROI calculator) | 4 | ✅ done | 6–8 | High | Medium | E6, E8 |
 | E16 | `build_docs.py`: README/FINDINGS numbers filled from `summary.json`, `--check` mode | 4 | ✅ done | 2–3 | High | Low | E6 |
 | E17 | README and FINDINGS rewrite: embedded plots, limitations, fixed links | 4 | ✅ done | 2–3 | High | Low | E15, E16 |
-| E18 | CI: tests on 3.11–3.13; full notebook run + docs check | 5 | ✅ built, verified locally; first GitHub run pending | 2–3 | High | Medium | E4, E16 |
-| E19 | Publish: GitHub repo, Pages, profile README, prep-file milestone | 5 | planned | 1–2 | High | Low | everything above |
+| E18 | CI: tests on 3.11–3.13; full notebook run + docs check | 5 | ✅ done | 2–3 | High | Medium | E4, E16 |
+| E19 | Publish: GitHub repo, Pages, profile README, prep-file milestone | 5 | ✅ done | 1–2 | High | Low | everything above |
 
 ---
 
@@ -348,9 +348,17 @@ not embedded beyond the hero; the dashboard carries the charts.
   dashboard. Simulated in a clean copy with no Kaggle credentials and an empty cache:
   kagglehub downloads both datasets anonymously, so notebook 06 runs in CI too, and all 827
   values reproduce.
-- Still to do on GitHub: the first runs, and the deliberate-failure proof.
+- On GitHub: `tests.yml` passed on 3.11, 3.12 and 3.13. A deliberately broken test on a
+  throwaway branch failed on all three. The first `run-notebooks.yml` run failed on 7 of 827
+  values, all XGBoost (threshold 0.21 → 0.24 on Linux, the tie still holding), so tree values
+  now get tolerances on each quantity's scale and the claims are re-checked; the re-run passed.
 
-## E19 — Publish
+## E19 — Publish ✅
+
+**Outcome (10 Dec 2026).** Public repo created and pushed; Pages serves the dashboard from
+`/docs` at https://guiarpi.github.io/customer-churn-prediction/; topics set; the project added to
+the profile README. The Fraud README's link now resolves.
+
 
 **Before publishing:**
 - Check the licence of both Kaggle mirrors.
