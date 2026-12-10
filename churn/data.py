@@ -133,3 +133,58 @@ def save_tables(customers: pd.DataFrame, model_table: pd.DataFrame) -> None:
 
 def feature_names(model_table: pd.DataFrame) -> list[str]:
     return [c for c in model_table.columns if c not in ("customerID", "split", "churn")]
+
+
+EXTENDED_COLUMNS = {
+    "Customer ID": "customerID", "Quarter": "quarter", "Customer Status": "status",
+    "Satisfaction Score": "satisfaction", "Churn Score": "ibm_churn_score", "CLTV": "ibm_cltv",
+    "Churn Category": "churn_category", "Churn Reason": "churn_reason",
+    "Offer": "offer", "Number of Referrals": "referrals", "Internet Type": "internet_type",
+    "Avg Monthly GB Download": "avg_gb", "Tenure in Months": "tenure_ext", "Monthly Charge": "monthly_ext",
+    "Contract": "contract_ext", "Churn Value": "churn_ext", "Age": "age",
+}
+# Never model features: they encode the label (see notebook 06 and docs/methodology.md).
+LEAKAGE_COLUMNS = ["satisfaction", "ibm_churn_score", "status", "churn_category", "churn_reason"]
+
+
+def load_extended(verbose: bool = True) -> pd.DataFrame:
+    """IBM's extended release (11.1.3) of the same customers, one row per customer.
+
+    Downloads the status, services and demographics files with kagglehub on first use and
+    caches them in data/ibm_extended/ (never committed). Columns are renamed to
+    EXTENDED_COLUMNS; contract labels are normalised to the Telco spelling."""
+    config.EXTENDED_DIR.mkdir(parents=True, exist_ok=True)
+    missing = [f for f in config.EXTENDED_FILES if not (config.EXTENDED_DIR / f).exists()]
+    if missing:
+        import kagglehub
+
+        path = kagglehub.dataset_download(config.EXTENDED_HANDLE)
+        for f in missing:
+            shutil.copy(os.path.join(path, f), config.EXTENDED_DIR / f)
+        source = "Kaggle (kagglehub)"
+    else:
+        source = "local cache"
+    status, services, demo = (pd.read_excel(config.EXTENDED_DIR / f) for f in config.EXTENDED_FILES)
+    ext = (status.merge(services, on="Customer ID", suffixes=("", "_svc"))
+                 .merge(demo, on="Customer ID", suffixes=("", "_demo")))
+    ext = ext[list(EXTENDED_COLUMNS)].rename(columns=EXTENDED_COLUMNS)
+    ext["contract_ext"] = ext["contract_ext"].replace(
+        {"Month-to-Month": "Month-to-month", "One Year": "One year", "Two Year": "Two year"})
+    if verbose:
+        print(f"Loaded IBM extended release: {ext.shape[0]:,} customers x {ext.shape[1]} columns from {source}.")
+    return ext
+
+
+# What a retention offer could do about each stated churn reason. A judgement, not data:
+# an offer (discount, device, data) can answer a price or competitor reason; attitude and
+# dissatisfaction need a service fix; moving away and death cannot be prevented.
+REASON_BUCKETS = ["Offer can address", "Service fix", "Unknown", "Cannot be prevented"]
+_CATEGORY_BUCKET = {"Competitor": "Offer can address", "Price": "Offer can address",
+                    "Dissatisfaction": "Service fix", "Attitude": "Service fix", "Other": "Unknown"}
+
+
+def reason_bucket(category: pd.Series, reason: pd.Series) -> pd.Series:
+    """Map IBM's churn category and reason to REASON_BUCKETS (NaN for active customers)."""
+    out = category.map(_CATEGORY_BUCKET)
+    out[reason.isin(["Moved", "Deceased"])] = "Cannot be prevented"
+    return out

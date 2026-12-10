@@ -24,6 +24,13 @@ IBM_FALLBACK_URL = (
     "master/data/Telco-Customer-Churn.csv"
 )
 
+# IBM's extended release of the same 7,043 customers (11.1.3): churn reasons, IBM's CLTV,
+# satisfaction, past offers. Kaggle only; licence to be checked before publishing (E19).
+EXTENDED_HANDLE = "ylchang/telco-customer-churn-1113"
+EXTENDED_DIR = DATA_DIR / "ibm_extended"
+EXTENDED_FILES = ["Telco_customer_churn_status.xlsx", "Telco_customer_churn_services.xlsx",
+                  "Telco_customer_churn_demographics.xlsx"]
+
 RANDOM_STATE = 42
 TEST_SIZE = 0.2
 CV_FOLDS = 5
