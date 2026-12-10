@@ -2,7 +2,7 @@
 
 **For:** any agent or person picking up this repo.
 
-**As of:** 10 Dec 2026. Phases 0–4 are done; Phase 5 (CI and publish) is next.
+**As of:** 10 Dec 2026. Phases 0–4 are done; Phase 5 CI is built and verified locally; publishing waits for the owner's approval.
 
 Read this first, then `CLAUDE.md` (local and gitignored: conventions and commands), then
 `docs/future_enhancements.md` (the roadmap, E1–E19). Section 5 is the agreed to-do list, in
@@ -18,7 +18,7 @@ order.
 | Notebooks | `notebooks/00–08` run end to end (10 Dec 2026, Python 3.12.6, `venv/`, `pip install -e .`). They import the `churn/` package; 03 takes about 1 minute with pinned parameters. 06 needs the IBM extended release (kagglehub, no fallback mirror) |
 | Reproducibility | Deterministic on this machine apart from random-forest PR-AUC in the fifth decimal (see §6): full runs give an otherwise identical `summary.json`. Across machines, the tree models (RF, XGBoost) still differ by a few hundred dollars even with pinned parameters: currently RF $15.4k and XGB $15.3k, against $15.7k and $15.6k in the first cloud run. Logistic regression, survival and CLV numbers match the first run exactly |
 | Data | Kaggle `blastchar/telco-customer-churn` via kagglehub (IBM GitHub mirror as fallback). IBM extended release (`ylchang/telco-customer-churn-1113`) loaded by `data.load_extended()` and cached in `data/ibm_extended/`; used only in notebook 06 |
-| Tests / CI | 57 pytest tests, offline, a few seconds (the dashboard test skips without `data/processed/`) (`python -m pytest`), plus `pyflakes churn tests`. Each key function, the SQL life table and the sample-size formula were deliberately broken and the tests caught it. No CI yet (E18) |
+| Tests / CI | 61 pytest tests, offline, a few seconds (the dashboard test skips without `data/processed/`), plus pyflakes. Workflows in `.github/workflows/`: `tests.yml` (3.11–3.13, pytest, pyflakes, `build_docs.py --check`) and `run-notebooks.yml` (weekly/manual full re-run, compared with `ci/compare_summary.py`). Both simulated locally (3.13; clean copy without Kaggle credentials); first GitHub runs pending |
 | Docs numbers | README and FINDINGS are generated from `templates/*.md.j2` and `results/summary.json` by `build_docs.py`; never edit them by hand. `build_docs.py --check` (and a test) fails on drift or on a claim the numbers no longer support |
 | Dashboard | `docs/index.html`, built by `build_dashboard.py` (needs `data/processed/`). Self-contained, no customer IDs. Hero image `docs/assets/dashboard-preview.png` is a cropped screenshot (see §6). Pages not enabled yet |
 | Prep file | `Portfolio Reference/ChurnPrediction_InterviewPrep.md` (outside the repo) |
@@ -63,6 +63,7 @@ order.
 | 9 Dec 2026 | Replan agreed: E1–E19 in `docs/future_enhancements.md` | `957d24d` |
 | 9 Dec 2026 | Phase 1: `churn/` package, 34 tests, pinned tuning parameters, `summary.json`; notebooks moved to `notebooks/` and rewired; logistic regression seeded | see git log |
 | 9 Dec 2026 | Phase 2: one 24-month discounted value horizon; survival-based value at risk; survival risk for targeting with the classifier as a cross-check; Q3 delayed-entry reading tested and rejected; AFT check; ratio sensitivity; `docs/methodology.md` | see git log |
+| 10 Dec 2026 | Phase 5 (CI): `tests.yml`, `run-notebooks.yml`, `ci/compare_summary.py`; licence check; history secret scan clean | see git log |
 | 10 Dec 2026 | Phase 4: `build_docs.py` + templates + claim checks; `build_dashboard.py` → `docs/index.html`; README and FINDINGS rewritten; recorded overlap bug in notebook 05 fixed | see git log |
 | 10 Dec 2026 | Phase 3: notebook 06 (churn reasons, CLTV, leakage, past offers), DuckDB SQL layer + notebook 08, `churn/experiment.py` + notebook 07 (save-rate holdout design); `p_churn_3m`/`6m` added to the survival outputs; headline numbers of 00–05 unchanged | see git log |
 
@@ -91,7 +92,7 @@ order.
 
 Phases 0 (E1, E2), 1 (E3–E6), 2 (E7–E11), 3 (E12–E14) and 4 (E15–E17) are done.
 
-1. **Phase 5 (E18–E19):** CI, then publish (licence check of *both* Kaggle datasets, secret scan, owner's approval). CI cannot run notebook 06 without Kaggle access: run it with kagglehub anonymously, or skip 06 in CI and compare its section only locally. CI should run `build_docs.py --check` always, and `build_dashboard.py --check` only in the notebook workflow (it needs `data/processed/`).
+1. **Publish (E19), with the owner's approval:** create the public repo and push; watch the first `tests.yml` run (the first check on Python 3.11); prove CI fails on a deliberately broken test and passes once restored; run `run-notebooks.yml` once by hand; enable Pages from `/docs` on `main`; add the project to the profile README and `Portfolio Reference/GitHub_Profile_README.md`; workflow C on the prep file.
 
 **Always, after any of the above:**
 - Re-run the affected notebooks.
@@ -161,6 +162,10 @@ quarter's snapshot" (not established), "even twice the assumed save rate would b
 46%), and churn levels inflated because "the data miss earlier leavers" (that is the rejected E7 reading; the
 caveat is IBM over-sampling churners). Keep checking every sentence against the printed numbers.
 
+**Kaggle downloads work without credentials.** Both datasets download anonymously through kagglehub (tested
+10 Dec 2026 with an empty config dir and cache), which is why CI needs no secrets. If Kaggle ever requires a
+login, the main file still falls back to IBM's mirror, but notebook 06 would fail in CI.
+
 **Python 3.11 is not installed on the owner's Mac.** The venv uses 3.12, while the README says
 3.11+.
 
@@ -180,6 +185,7 @@ caveat is IBM over-sampling churners). Keep checking every sentence against the 
 | Raw and processed data | `data/` (gitignored, regenerated) |
 | IBM extended data | `data/ibm_extended/` (3 of the 5 xlsx files, copied from the kagglehub cache of `ylchang/telco-customer-churn-1113`) |
 | Generated documents | `templates/` (README, FINDINGS, dashboard) → `build_docs.py` (README.md, FINDINGS.md), `build_dashboard.py` (docs/index.html); formatting and claim checks in `churn/report.py`, dashboard data in `churn/dashboard.py` |
+| CI | `.github/workflows/` (tests, run-notebooks); `ci/compare_summary.py` (tolerances) |
 | Roadmap | `docs/future_enhancements.md` |
 | Method and reasoning | `docs/methodology.md` |
 | Original kickoff prompt | `_private/kickoff-customer-churn-prediction.md` (gitignored) |

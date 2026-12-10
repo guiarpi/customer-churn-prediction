@@ -42,7 +42,7 @@ found in the review of 9 Dec 2026, not from generic best practice.
 | E15 | Retention dashboard on GitHub Pages (Jinja templates, ROI calculator) | 4 | ✅ done | 6–8 | High | Medium | E6, E8 |
 | E16 | `build_docs.py`: README/FINDINGS numbers filled from `summary.json`, `--check` mode | 4 | ✅ done | 2–3 | High | Low | E6 |
 | E17 | README and FINDINGS rewrite: embedded plots, limitations, fixed links | 4 | ✅ done | 2–3 | High | Low | E15, E16 |
-| E18 | CI: tests on 3.11–3.13; full notebook run + docs check | 5 | planned | 2–3 | High | Medium | E4, E16 |
+| E18 | CI: tests on 3.11–3.13; full notebook run + docs check | 5 | ✅ built, verified locally; first GitHub run pending | 2–3 | High | Medium | E4, E16 |
 | E19 | Publish: GitHub repo, Pages, profile README, prep-file milestone | 5 | planned | 1–2 | High | Low | everything above |
 
 ---
@@ -339,10 +339,26 @@ not embedded beyond the hero; the dashboard carries the charts.
 
 **Proof:** break a test on purpose, confirm CI fails, then restore it.
 
+**Outcome (10 Dec 2026), before the first push.**
+- `tests.yml` runs pyflakes, pytest and `build_docs.py --check`. Simulated on a fresh Python
+  3.13 environment from `requirements.txt`: 61 passed, 1 skipped (the dashboard test, which
+  needs `data/processed/`). Python 3.11 is not installed locally, so its first check is on GitHub.
+- `run-notebooks.yml` re-runs 00–08, compares the fresh `summary.json` with the committed one
+  (`ci/compare_summary.py`: relative 1e-4, Random Forest and XGBoost within 5%) and builds the
+  dashboard. Simulated in a clean copy with no Kaggle credentials and an empty cache:
+  kagglehub downloads both datasets anonymously, so notebook 06 runs in CI too, and all 827
+  values reproduce.
+- Still to do on GitHub: the first runs, and the deliberate-failure proof.
+
 ## E19 — Publish
 
 **Before publishing:**
 - Check the licence of both Kaggle mirrors.
+  - Checked 10 Dec 2026 through Kaggle's API. Telco: "Data files © Original Authors" (IBM
+    sample data). Extended release: "Other (specified in description)", but the description
+    states no terms, only a link to IBM's community post. Neither grants an open licence. The
+    repo never redistributes the raw files. The dashboard embeds rounded per-customer values
+    derived from them (no IDs), which is the one point to weigh before publishing.
 - Run a secret scan.
 - Confirm nothing from `data/`, `_private/` or CSV outputs is staged.
 
