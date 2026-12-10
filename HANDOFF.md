@@ -131,7 +131,9 @@ a seed every run differs in the fourth decimal (found 9 Dec 2026). `models.make_
 **Tree models don't reproduce bit-for-bit across machines,** even with pinned parameters and seeds:
 RF and XGBoost savings moved by $250–$350 between the cloud run and this Mac. When CI re-runs the
 notebooks (E18), compare its `summary.json` with the committed one *with a tolerance* for the tree
-models. Exact comparison only works for the logistic regression, survival and CLV sections.
+models. Exact comparison only works for the logistic regression, survival and CLV sections. On GitHub's Linux runner (10 Dec 2026)
+XGBoost's threshold moved from 0.21 to 0.24 (615 customers flagged, not 677); the tie with logistic regression held. `ci/compare_summary.py`
+gives tree values tolerances on each quantity's scale and re-runs the claim checks on the fresh results.
 
 **Test-set and active-base campaign figures are not comparable.** Notebooks 02–03 price test-set churners as leaving *now*,
 which recovers the full 24-month value. Notebook 05 prices active customers by their expected loss over
