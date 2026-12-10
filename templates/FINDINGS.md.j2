@@ -1,0 +1,159 @@
+{%- set st = s.clv.strategies -%}
+{%- set seg = s.clv.segments -%}
+{%- set m = s.models.by_model -%}
+{%- set hr = s.survival.hazard_ratios_stratified -%}
+{%- set ex = s.experiment -%}
+{%- set ibm = s.ibm_extended -%}
+{%- set km = s.survival.km_by_group.Contract -%}
+# Customer Churn: Findings
+
+> {{ s.eda.customers | num }} subscription telco customers, {{ s.eda.churners | num }} of whom left ({{ s.eda.churn_rate | pct(1) }}).
+> Every figure comes from the executed notebooks. Every business assumption is marked
+> *assumed* and stress-tested.
+
+---
+
+## Summary for a decision-maker
+
+About one customer in four has left, taking {{ s.eda.revenue_share_lost | pct(1) }} of monthly revenue with them,
+because leavers paid more than average. Churn is concentrated: **month-to-month customers
+make up {{ s.eda.share_of_churners_by.Contract["Month-to-month"] | pct }} of all leavers**, and {{ s.eda.share_of_churners_by.tenure_band["0-12m"] | pct }} of leavers had been customers for a year or less.
+
+A retention offer only pays if it is aimed at customers with value left to lose. With a
+{{ cfg.offer_cost | dollars }} offer that keeps {{ cfg.save_rate | pct }} of would-be leavers (*assumed*):
+
+| Who gets the offer ({{ s.clv.active_customers | num }} active customers) | Customers | Expected net benefit | Return on offer spend |
+|---|---|---|---|
+| Everyone | {{ st.everyone.customers | num }} | **{{ st.everyone.net_benefit | money }}** | {{ st.everyone.roi | pct }} |
+| Every month-to-month customer (the usual rule) | {{ st.month_to_month.customers | num }} | {{ st.month_to_month.net_benefit | money }} | {{ st.month_to_month.roi | pct }} |
+| High-risk, high-value customers ("priority") | {{ st.priority.customers | num }} | {{ st.priority.net_benefit | money }} | **{{ st.priority.roi | pct }}** |
+| **Customers whose expected recovery beats the offer cost** | **{{ st.expected_value.customers | num }}** | **{{ st.expected_value.net_benefit | money }}** | {{ st.expected_value.roi | pct }} |
+
+**Recommendation.** Send the offer to the {{ st.expected_value.customers | num }} customers on the expected-value list, but
+keep a random {{ (1 - ex.chosen.treat_share) | pct }} of them back as a control group. The campaign pays only if the
+offer keeps more than **{{ ex.break_even_save_rate | pct(1) }}** of would-be leavers, and nobody has measured that
+number yet. Repeat for {{ ex.chosen.waves | num }} quarterly waves and compare churn after {{ ex.chosen.window_months | num }} months: that
+settles whether to scale the campaign or stop it, at a cost of about {{ ex.chosen.forgone_benefit | money }} of
+withheld offers (*assumed* economics).
+
+---
+
+## 1. What drives churn
+
+| Driver | Churn rate | Effect in the survival model |
+|---|---|---|
+| Month-to-month vs two-year contract | {{ s.eda.churn_rate_by.Contract["Month-to-month"] | pct(1) }} vs {{ s.eda.churn_rate_by.Contract["Two year"] | pct(1) }} | The dominant factor. Half of month-to-month customers are gone by month {{ km["Month-to-month"].median_months | num }}; {{ km["Two year"].S72 | pct }} of two-year customers are still active at six years |
+| Fibre internet | {{ s.eda.churn_rate_by.InternetService["Fiber optic"] | pct(1) }} (DSL {{ s.eda.churn_rate_by.InternetService.DSL | pct(1) }}) | {{ hr.Fiber_optic | times }} the churn risk of customers without internet, with contract, payment and add-ons held equal |
+| Electronic cheque payment | {{ s.eda.churn_rate_by.PaymentMethod["Electronic check"] | pct(1) }} (credit-card auto-pay {{ s.eda.churn_rate_by.PaymentMethod["Credit card (automatic)"] | pct(1) }}) | {{ hr.Pay_electronic_check | times }} the risk of credit-card auto-pay |
+| Online security / tech support | {{ s.eda.addon_churn.OnlineSecurity.churn_with | pct }} / {{ s.eda.addon_churn.TechSupport.churn_with | pct }} with, {{ s.eda.addon_churn.OnlineSecurity.churn_without | pct }} / {{ s.eda.addon_churn.TechSupport.churn_without | pct }} without (internet customers) | Cut the risk by {{ (1 - hr.OnlineSecurity) | pct }} and {{ (1 - hr.TechSupport) | pct }} |
+| First year of tenure | {{ s.eda.churn_rate_by.tenure_band["0-12m"] | pct(1) }} | {{ (1 - s.survival.km_survival["1"]) | pct(1) }} of customers are gone after one month, {{ (1 - s.survival.km_survival["12"]) | pct(1) }} after a year |
+
+Gender makes no difference (log-rank p = {{ s.survival.logrank.gender.p_value | num(2) }}).
+
+---
+
+## 2. Why customers say they leave
+
+IBM's extended release records a reason for every leaver. Grouped by what a retention offer
+could do about it (the grouping is a judgement):
+
+| | Share of leavers |
+|---|---|
+| Price or a competitor's offer, devices or data: **an offer could address it** | {{ ibm.bucket_share["Offer can address"] | pct }} |
+| Attitude of staff, product or network dissatisfaction: **needs a service fix** | {{ ibm.bucket_share["Service fix"] | pct }} |
+| Don't know, other | {{ ibm.bucket_share["Unknown"] | pct }} |
+| Moved or deceased: **cannot be prevented** | {{ ibm.bucket_share["Cannot be prevented"] | pct }} |
+
+- **The model cannot tell these groups apart.** Leavers it flags and leavers it misses have
+  almost the same mix ({{ ibm.offer_addressable_share_flagged | pct }} and {{ ibm.offer_addressable_share_missed | pct }} offer-addressable), so the
+  offer will reach service-fix leavers too.
+- **That makes the {{ cfg.save_rate | pct }} save rate look optimistic:** it implies keeping about
+  {{ ibm.implied_save_rate_of_addressable | pct }} of the leavers an offer could plausibly change. One more reason to measure it.
+- **Customers without internet leave for different reasons:** staff attitude ({{ ibm.no_internet_category_share.Attitude | pct }}) and
+  price ({{ ibm.no_internet_category_share.Price | pct }}), rarely a competitor.
+
+---
+
+## 3. How good is the model, in operational terms
+
+The logistic regression ranks customers well (ROC-AUC {{ m.logistic.roc_auc | num(2) }} on unseen customers). On a
+held-out group of {{ s.models.test_n | num }} customers:
+
+- At its cost-optimal setting it flags **{{ m.logistic.n_targeted | num }} customers, {{ m.logistic.precision | pct }} of whom really
+  leave**, and it finds **{{ m.logistic.recall | pct }} of all leavers**.
+- The month-to-month rule flags {{ m.rule_month_to_month.n_targeted | num }}; it finds more leavers ({{ m.rule_month_to_month.recall | pct }}) but only
+  {{ m.rule_month_to_month.precision | pct }} of the people it flags really leave.
+- **The cut-off is a budget decision.** The cost model sets it where the next offer stops
+  paying for itself, not at an arbitrary 50%.
+
+On that group the model saves **{{ m.logistic.saving | money }} against doing nothing**, {{ m.logistic.pct_of_ceiling | pct }} of what perfect
+foresight could save ({{ s.models.ceiling_saving | money }}), and {{ (-s.models.bootstrap.rule_month_to_month.diff_vs_logistic.mean) | money }} more than the month-to-month rule.
+
+**More complex models did not help.** Tuned Random Forest and XGBoost models score
+slightly higher on accuracy metrics but save the same money: the differences are inside the
+statistical noise. The simpler model was kept because its probabilities are reliable without
+recalibration and every driver can be explained.
+
+---
+
+## 4. Three actions for the retention team
+
+1. **Make the offer to the {{ st.expected_value.customers | num }}-customer list, with a holdout.** {{ s.clv.ev_list.by_segment["Priority retention"] | num }} of them
+   are the priority segment: almost all month-to-month fibre customers paying about
+   {{ seg["Priority retention"].avg_monthly | dollars }} a month, with a {{ seg["Priority retention"].avg_p_churn_24m | pct }} chance of leaving within two years. The
+   top {{ s.clv.call_list.top_k_for_share["0.5"] | num }} customers carry half of the expected benefit, so call them first.
+2. **Move customers onto contracts, auto-pay and protection add-ons.** These are the levers
+   every model agrees on. The {{ seg["Upsell candidates"].customers | num }} low-risk, high-value "upsell" customers are
+   the natural audience: they hold {{ seg["Upsell candidates"].share_of_value_at_risk | pct }} of all value at risk simply because there
+   are so many of them.
+3. **Do not spend a full offer on risky customers with little to lose.** {{ s.clv.high_risk_skipped_by_ev.customers | num }} high-risk
+   customers fall below the expected-value line: they pay {{ s.clv.high_risk_skipped_by_ev.avg_monthly | dollars }} a month on average and
+   have only {{ s.clv.high_risk_skipped_by_ev.avg_value_at_risk | dollars }} of value at risk, less than an offer costs once the save rate is
+   applied. A no-cost nudge (auto-pay, a service check-in) fits them better. The other
+   {{ s.clv.low_cost_segment_worth_offer | num }} customers in the low-value, high-risk group are still worth an offer.
+
+---
+
+## 5. Key numbers
+
+| | |
+|---|---|
+| Churn rate | {{ s.eda.churn_rate | pct(1) }} ({{ s.eda.churners | num }} of {{ s.eda.customers | num }}) |
+| Share of monthly revenue lost to leavers | {{ s.eda.revenue_share_lost | pct(1) }} |
+| Held-out saving at the cost-optimal setting | {{ m.logistic.saving | money }} on {{ s.models.test_n | num }} customers ({{ m.logistic.pct_of_ceiling | pct }} of the maximum) |
+| Active base: value over the next {{ cfg.horizon }} months if nobody left | {{ s.clv.total_full_value | money }} |
+| Of which expected to be lost to churn (value at risk) | {{ s.clv.total_value_at_risk | money }} ({{ s.clv.value_at_risk_share | pct(1) }}) |
+| Priority segment | {{ seg["Priority retention"].customers | num }} customers, {{ seg["Priority retention"].value_at_risk | money }} at risk ({{ seg["Priority retention"].share_of_value_at_risk | pct }} of the total) |
+| Best campaign (expected-value rule) | {{ st.expected_value.customers | num }} customers, {{ st.expected_value.net_benefit | money }} expected net benefit |
+| Break-even save rate | {{ ex.break_even_save_rate | pct(1) }} for the full list; {{ s.clv.break_even_save_rate_priority.offer_60 | pct(1) }} for the priority segment ({{ cfg.offer_cost | dollars }} offer) |
+
+---
+
+## 6. What these numbers depend on
+
+Four inputs are **assumed**, not measured: a {{ cfg.offer_cost | dollars }} offer, a {{ cfg.save_rate | pct }} save rate, a
+{{ cfg.margin | pct }} gross margin and a {{ cfg.discount | pct }} annual discount rate. Only the ratio of offer cost to save
+rate decides who gets the offer:
+
+| Offer cost | Save rate | Customers worth an offer | Expected net benefit |
+|---|---|---|---|
+{%- for r in s.clv.scenarios %}
+| {{ r.offer_cost | dollars }} | {{ r.save_rate | pct }} | {{ r.customers | num }} | {{ r.net_benefit | money }} |
+{%- endfor %}
+
+- **The save rate matters most.** On the held-out test set, moving it from 10% to 50% takes the
+  model's saving from {{ s.models.sensitivity_saving.offer_60["save_0.1"] | money }} to {{ s.models.sensitivity_saving.offer_60["save_0.5"] | money }}. The choice between the three models moves it by
+  about {{ (-s.models.bootstrap.random_forest.diff_vs_logistic.mean) | money }}.
+- **The rule protects against bad economics.** When offers are expensive or rarely work, the
+  list shrinks towards nobody, so the downside stays near zero instead of the
+  {{ st.everyone.net_benefit | money }} of contacting everyone.
+- **One campaign cannot measure the save rate.** Churn over a few months is rare even on a
+  risky list, so a single wave of {{ ex.call_list_customers | num }} customers cannot detect the break-even rate. The
+  recommended test runs {{ ex.chosen.waves | num }} waves and decides after about {{ ex.chosen.months_to_decision | num }} months.
+
+**Other limits.** The data is one snapshot with no dates, so seasonality and price changes are
+invisible. The {{ s.eda.churn_rate | pct(1) }} churn share is high for a telco and IBM's sample probably
+over-represents leavers, so absolute risks and returns are likely overstated, while the
+ranking of customers is not affected. Survival beyond month {{ cfg.tail_start }} is extrapolated. A saved
+customer is assumed to keep their bill, while discounts lower future margin and some
+"saves" would have stayed anyway.

@@ -8,6 +8,7 @@ pyarrow>=15
 openpyxl>=3.1          # IBM extended release ships as .xlsx
 kagglehub>=1.0
 duckdb>=1.1            # SQL layer (sql/, churn/sql.py)
+jinja2>=3.1            # README, FINDINGS and dashboard templates
 
 # Modelling
 scikit-learn>=1.8,<2   # LogisticRegression(l1_ratio=...) without `penalty`

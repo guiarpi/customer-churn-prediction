@@ -1,0 +1,225 @@
+{%- set m = s.models.by_model -%}
+{%- set st = s.clv.strategies -%}
+{%- set prio = s.clv.segments["Priority retention"] -%}
+{%- set ex = s.experiment -%}
+# Customer Churn Prediction: Survival Analysis, Cost-Sensitive ML and CLV
+
+Which subscription customers will leave, **when**, and which of them are **worth paying to
+keep**? Built on {{ s.eda.customers | num }} telco customers, the project goes past a churn
+classifier: a survival model estimates each customer's remaining lifetime, that lifetime
+prices what a retention offer could recover, and every decision is made in dollars.
+
+**[→ Live dashboard](https://guiarpi.github.io/customer-churn-prediction/)** ·
+**[Findings for a decision-maker](FINDINGS.md)** · **[Methodology](docs/methodology.md)**
+
+[![Retention dashboard: KPIs, ROI calculator and the risk x value map](docs/assets/dashboard-preview.png)](https://guiarpi.github.io/customer-churn-prediction/)
+
+---
+
+## The business question
+
+*Given a limited retention budget, which customers should get an offer, and what will the
+campaign return?*
+
+A churn score alone cannot answer that. A customer likely to leave who pays $20 a month is
+worth less effort than one with a moderate risk who pays $100. So the project answers three
+questions in order, then tests its own assumptions:
+
+| Question | Method | Notebook |
+|---|---|---|
+| Who is likely to churn? | Rule baseline, logistic regression, Random Forest, XGBoost; thresholds chosen in dollars on training folds | 02, 03 |
+| When will they churn? | Kaplan-Meier, log-rank tests, Cox proportional hazards stratified by contract | 04 |
+| Who is worth keeping, and what does it return? | Survival-based value at risk, risk x value matrix, expected-value targeting, campaign ROI | 05 |
+| Why do they leave, and can the data be trusted? | IBM's extended release: churn reasons, external CLTV, leakage checks | 06 |
+| How would we measure the save rate? | Holdout experiment design: power, randomisation, decision rule | 07 |
+| Can a retention team query it? | The same tables in DuckDB SQL, checked against Python | 08 |
+
+---
+
+## Headline results
+
+**Retention campaign on the {{ s.clv.active_customers | num }} active customers.**
+The offer costs {{ cfg.offer_cost | dollars }} and keeps {{ cfg.save_rate | pct }} of would-be
+leavers for {{ cfg.horizon }} months: both are *assumed*, and stress-tested in notebook 05.
+
+| Who gets the offer | Customers | Expected net benefit | Return on offer spend |
+|---|---|---|---|
+| Everyone | {{ st.everyone.customers | num }} | {{ st.everyone.net_benefit | money }} | {{ st.everyone.roi | pct }} |
+| Every month-to-month customer (the usual rule) | {{ st.month_to_month.customers | num }} | {{ st.month_to_month.net_benefit | money }} | {{ st.month_to_month.roi | pct }} |
+| Classifier score above its cost-optimal threshold | {{ st.classifier_threshold.customers | num }} | {{ st.classifier_threshold.net_benefit | money }} | {{ st.classifier_threshold.roi | pct }} |
+| Priority segment (high risk, high value) | {{ st.priority.customers | num }} | {{ st.priority.net_benefit | money }} | {{ st.priority.roi | pct }} |
+| **Expected recovery beats the offer cost, customer by customer** | **{{ st.expected_value.customers | num }}** | **{{ st.expected_value.net_benefit | money }}** | {{ st.expected_value.roi | pct }} |
+
+**Classifiers on the held-out test set** ({{ s.models.test_n | num }} customers; each
+threshold chosen on out-of-fold training predictions, never on the test set):
+
+| Approach | ROC-AUC | PR-AUC | Precision | Recall | Saving vs doing nothing | Share of perfect targeting |
+|---|---|---|---|---|---|---|
+| Offer everyone | n/a | n/a | {{ s.logistic.strategies.everyone.precision | pct }} | {{ s.logistic.strategies.everyone.recall | pct }} | {{ s.logistic.strategies.everyone.saving | money }} | {{ (s.logistic.strategies.everyone.saving / s.models.ceiling_saving) | pct }} |
+| Rule: month-to-month contract | n/a | n/a | {{ m.rule_month_to_month.precision | pct }} | {{ m.rule_month_to_month.recall | pct }} | {{ m.rule_month_to_month.saving | money }} | {{ m.rule_month_to_month.pct_of_ceiling | pct }} |
+| **Logistic regression (L1)** | {{ m.logistic.roc_auc | num(3) }} | {{ m.logistic.pr_auc | num(3) }} | {{ m.logistic.precision | pct }} | {{ m.logistic.recall | pct }} | **{{ m.logistic.saving | money }}** | **{{ m.logistic.pct_of_ceiling | pct }}** |
+| Random Forest (tuned, recalibrated) | {{ m.random_forest.roc_auc | num(3) }} | {{ m.random_forest.pr_auc | num(3) }} | {{ m.random_forest.precision | pct }} | {{ m.random_forest.recall | pct }} | {{ m.random_forest.saving | money }} | {{ m.random_forest.pct_of_ceiling | pct }} |
+| XGBoost (tuned, recalibrated) | {{ m.xgboost.roc_auc | num(3) }} | {{ m.xgboost.pr_auc | num(3) }} | {{ m.xgboost.precision | pct }} | {{ m.xgboost.recall | pct }} | {{ m.xgboost.saving | money }} | {{ m.xgboost.pct_of_ceiling | pct }} |
+
+Test-set churners are priced as leaving now, so these savings are not comparable with the
+active-base campaign above, which prices expected losses over the next {{ cfg.horizon }} months.
+
+### What is worth knowing
+
+- **Better AUC, same money.** The tuned trees edge logistic regression on AUC but not in
+  dollars: a paired bootstrap puts them {{ (-s.models.bootstrap.random_forest.diff_vs_logistic.mean) | money }}
+  and {{ (-s.models.bootstrap.xgboost.diff_vs_logistic.mean) | money }} behind, with intervals spanning zero.
+  It is a tie, so the simpler, calibrated, explainable model was kept. All three beat the
+  month-to-month rule; logistic regression by {{ (-s.models.bootstrap.rule_month_to_month.diff_vs_logistic.mean) | money }}
+  ({{ (-s.models.bootstrap.rule_month_to_month.diff_vs_logistic.hi) | money }} to {{ (-s.models.bootstrap.rule_month_to_month.diff_vs_logistic.lo) | money }}).
+- **An offer recovers value at risk, not lifetime value.** A customer who will stay anyway
+  has a high CLV and nothing to recover. Valuing each customer by the margin the survival
+  model expects them to take with them gives {{ s.clv.total_value_at_risk | money }} at risk across the base
+  ({{ s.clv.value_at_risk_share | pct(1) }} of its {{ cfg.horizon }}-month value). The first version of the project
+  multiplied a churn score by CLV, counted churn twice and overstated the campaign; the fix
+  is documented in [the methodology](docs/methodology.md).
+- **Risk and value are unrelated** (correlation {{ s.clv.corr_risk_full_value | num(2) }}), so a list sorted by risk alone
+  spends money on customers with little to recover. The expected-value rule beats every
+  segment-based strategy above.
+- **Contract type breaks the Cox model's core assumption,** so the model is stratified on
+  it: each contract gets its own baseline hazard. Test concordance {{ s.survival.concordance.test_stratified | num(3) }}.
+- **Most churners leave over price or to a competitor** ({{ s.ibm_extended.bucket_share["Offer can address"] | pct }}),
+  which an offer could address, but the model cannot tell them apart from the
+  {{ s.ibm_extended.bucket_share["Service fix"] | pct }} who leave over service.
+- **The save rate is the number everything rests on, and one campaign cannot measure it.**
+  On the {{ ex.call_list_customers | num }}-customer list, no single wave can detect the break-even
+  save rate of {{ ex.break_even_save_rate | pct(1) }}. A {{ ex.chosen.window_months | num }}-month holdout over
+  {{ ex.chosen.waves | num }} quarterly waves can (notebook 07).
+
+---
+
+## Dataset
+
+**[Kaggle: Telco Customer Churn](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)** (IBM sample data),
+plus **[IBM's extended release](https://www.kaggle.com/datasets/ylchang/telco-customer-churn-1113)** of the same customers for notebook 06.
+
+- {{ s.eda.customers | num }} customers: demographics, services, contract, billing, tenure, churn flag
+- {{ s.eda.churners | num }} churned ({{ s.eda.churn_rate | pct(1) }})
+- One snapshot with **no dates**: tenure is months with the company
+
+The data is not in this repo. `kagglehub` downloads it on first run; for the main file the
+loader falls back to IBM's published copy if Kaggle is unreachable.
+
+---
+
+## Project structure
+
+```
+customer-churn-prediction/
+├── notebooks/
+│   ├── 00-eda.ipynb                     # Churn by segment, distributions, correlations
+│   ├── 01-feature-engineering.ipynb     # Cleaning, derived features, encoding, split
+│   ├── 02-baseline-and-logistic.ipynb   # Month-to-month rule, logistic regression, cost model
+│   ├── 03-advanced-models.ipynb         # RF + XGBoost, calibration, head-to-head in $
+│   ├── 04-survival-analysis.ipynb       # Kaplan-Meier, log-rank, stratified Cox, remaining lifetime
+│   ├── 05-customer-lifetime-value.ipynb # Value at risk, action matrix, campaign ROI, call list
+│   ├── 06-churn-reasons-and-validation.ipynb # IBM extended release: reasons, CLTV, leakage
+│   ├── 07-save-rate-experiment.ipynb    # Holdout test design: power, randomisation, decision rule
+│   └── 08-sql-layer.ipynb               # DuckDB tables built from sql/, checked against Python
+├── churn/                  # Package: config (all assumptions), data, costs, survival, targeting,
+│                           #   experiment, sql, models, results, report, dashboard
+├── sql/                    # DuckDB SQL: customers, Kaplan-Meier life table, segments, call list
+├── templates/              # README, FINDINGS and dashboard templates
+├── build_docs.py           # Writes README.md and FINDINGS.md from results/summary.json
+├── build_dashboard.py      # Writes docs/index.html (the dashboard)
+├── tests/                  # pytest, offline (synthetic fixtures, no download needed)
+├── params/                 # Pinned hyperparameters from the Optuna searches
+├── results/summary.json    # Every headline number, written by the notebooks
+├── plots/                  # Figures generated by the notebooks
+├── docs/                   # Dashboard (GitHub Pages), methodology, roadmap
+├── FINDINGS.md             # Stakeholder summary, no code
+├── HANDOFF.md              # Current state, decisions and next steps
+└── requirements.txt / requirements-dev.txt / requirements-lock.txt / pyproject.toml
+```
+
+## Notebooks
+
+| Notebook | What it does | Skills |
+|---|---|---|
+| `00-eda` | Churn by contract, payment, tenure band and internet service; the fibre question | EDA, segmentation |
+| `01-feature-engineering` | Fixes the {{ s.eda.total_charges_blanks | num }} blank `TotalCharges` (all tenure 0, so 0, not missing); derived features; stratified split | Data cleaning, leakage awareness |
+| `02-baseline-and-logistic` | Rule baseline; L1/L2 sweep; ROC and PR curves; odds ratios; the cost model; threshold chosen on out-of-fold predictions | Classification, cost-sensitive evaluation |
+| `03-advanced-models` | Random Forest and XGBoost; Optuna searches (pinned results); isotonic recalibration; paired bootstrap; sensitivity grid | Ensembles, tuning, calibration, uncertainty |
+| `04-survival-analysis` | Kaplan-Meier; log-rank; Cox with Schoenfeld tests and stratification; conditional remaining lifetime; a test of the "left during Q3" reading; parametric AFT check | Survival analysis, model diagnostics |
+| `05-customer-lifetime-value` | Full value, CLV and value at risk over one discounted horizon; risk x value matrix; ROI by strategy; break-even; ranked call list | Decision analysis, CLV |
+| `06-churn-reasons-and-validation` | Why churners leave and what an offer could address; our CLV against IBM's CLTV; why satisfaction and IBM's churn score are leakage | Data validation, critical reading |
+| `07-save-rate-experiment` | Minimum detectable save rate from break-even; power by window, split and waves; salted-hash assignment; SRM check; decision rule with simulated error rates | Experiment design, power analysis |
+| `08-sql-layer` | Customers, Kaplan-Meier life table, segments and call list in DuckDB SQL, each matched to Python | SQL, window functions |
+
+### Design decisions
+
+- **Every assumption lives in one place.** `churn/config.py` holds the offer cost, save
+  rate, {{ cfg.margin | pct }} margin and {{ cfg.discount | pct }} annual discount rate. Notebooks, SQL and these
+  documents all read them from there.
+- **Every number in this README comes from the run.** The notebooks write
+  `results/summary.json`; `build_docs.py` fills the templates, and a test fails if the
+  committed documents drift from the results.
+- **Leakage guards.** Tenure is the survival time axis, so nothing derived from it enters the
+  Cox model. IBM's satisfaction and churn scores never enter any model: notebook 06 shows
+  they encode the outcome.
+- **Thresholds on training folds, models compared in money.** The cost model follows
+  [cost-sensitive-fraud-detection](https://github.com/guiarpi/cost-sensitive-fraud-detection),
+  extended to a per-customer value.
+- **The tail.** Few customers reach six years, so beyond month {{ cfg.tail_start }} each contract's survival curve
+  continues at the hazard of months {{ cfg.tail_fit_from }}–{{ cfg.tail_start }}; a log-normal AFT model gives the same
+  average value at risk.
+
+---
+
+## Limitations
+
+- **One snapshot, no dates.** No time-based validation, seasonality or price history.
+- **Absolute churn levels are likely too high.** A {{ s.eda.churn_rate | pct(1) }} churn share is high for a
+  telco, and IBM's sample probably over-represents churners. Rankings, hazard ratios and
+  model comparisons are robust to this; value at risk and campaign returns are probably
+  overstated.
+- **The economics are assumed.** Offer cost, save rate, margin and discount rate are not
+  measured. The save rate matters most, which is why notebook 07 designs the test to measure it.
+- **No uplift model.** The models find customers likely to leave, not customers the offer
+  would change. That needs randomised data first.
+- **A saved customer keeps their bill.** In practice discounts lower future margin.
+
+---
+
+## Setup
+
+```bash
+git clone https://github.com/guiarpi/customer-churn-prediction.git
+cd customer-churn-prediction
+python3 -m venv venv && source venv/bin/activate
+pip install -r requirements.txt     # or requirements-lock.txt for the exact versions behind the outputs
+pip install -e .                    # the churn package the notebooks import
+```
+
+Python 3.11 or newer. Tests: `pip install -r requirements-dev.txt && python -m pytest`.
+
+Kaggle credentials are optional (`~/.kaggle/kaggle.json`); without them the main file comes
+from IBM's copy.
+
+**Run order:** from `notebooks/`, run 00 to 08 in order. `01` writes `data/processed/`, which
+later notebooks read. `03` loads the pinned hyperparameters in about a minute; set
+`RETUNE = True` to re-run Optuna. Then rebuild the outputs:
+
+```bash
+python build_docs.py          # README.md and FINDINGS.md from results/summary.json
+python build_dashboard.py     # docs/index.html
+python build_docs.py --check  # fails if the committed documents differ from the results
+```
+
+---
+
+## Related projects
+
+- [cost-sensitive-fraud-detection](https://github.com/guiarpi/cost-sensitive-fraud-detection): the cost-sensitive threshold framework this project extends
+- [ga4-product-analytics](https://github.com/guiarpi/ga4-product-analytics): funnel analysis on GA4 data in BigQuery, with a generated dashboard
+- [olist-product-analytics](https://github.com/guiarpi/olist-product-analytics): RFM segmentation, cohort retention and A/B test design
+- [olist-data-platform](https://github.com/guiarpi/olist-data-platform): ELT pipeline with dbt and DuckDB
+
+---
+
+*Built as part of a data analytics portfolio.*
