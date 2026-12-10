@@ -2,7 +2,7 @@
 
 **For:** any agent or person picking up this repo.
 
-**As of:** 9 Dec 2026. Phases 0–2 are done; Phase 3 (extensions) is next.
+**As of:** 10 Dec 2026. Phases 0–3 are done; Phase 4 (dashboard and docs) is next.
 
 Read this first, then `CLAUDE.md` (local and gitignored: conventions and commands), then
 `docs/future_enhancements.md` (the roadmap, E1–E19). Section 5 is the agreed to-do list, in
@@ -15,10 +15,10 @@ order.
 | Item | State |
 |---|---|
 | Branch | `main`, local only, **not pushed**: the GitHub repo does not exist yet |
-| Notebooks | `notebooks/00–05` run end to end (9 Dec 2026, Python 3.12.6, `venv/`, `pip install -e .`). They import the `churn/` package; 03 takes about 1 minute with pinned parameters |
-| Reproducibility | Deterministic on this machine: two full runs give an identical `summary.json`. Across machines, the tree models (RF, XGBoost) still differ by a few hundred dollars even with pinned parameters: currently RF $15.4k and XGB $15.3k, against $15.7k and $15.6k in the first cloud run. Logistic regression, survival and CLV numbers match the first run exactly |
-| Data | Kaggle `blastchar/telco-customer-churn` via kagglehub (IBM GitHub mirror as fallback). IBM extended release verified (E2) and cached by kagglehub, not yet wired into the code (E7, E12) |
-| Tests / CI | 34 pytest tests, offline, about 1.5 s (`python -m pytest`), plus `pyflakes churn tests`. Each key function was deliberately broken and the tests caught it. No CI yet (E18) |
+| Notebooks | `notebooks/00–08` run end to end (10 Dec 2026, Python 3.12.6, `venv/`, `pip install -e .`). They import the `churn/` package; 03 takes about 1 minute with pinned parameters. 06 needs the IBM extended release (kagglehub, no fallback mirror) |
+| Reproducibility | Deterministic on this machine apart from random-forest PR-AUC in the fifth decimal (see §6): full runs give an otherwise identical `summary.json`. Across machines, the tree models (RF, XGBoost) still differ by a few hundred dollars even with pinned parameters: currently RF $15.4k and XGB $15.3k, against $15.7k and $15.6k in the first cloud run. Logistic regression, survival and CLV numbers match the first run exactly |
+| Data | Kaggle `blastchar/telco-customer-churn` via kagglehub (IBM GitHub mirror as fallback). IBM extended release (`ylchang/telco-customer-churn-1113`) loaded by `data.load_extended()` and cached in `data/ibm_extended/`; used only in notebook 06 |
+| Tests / CI | 51 pytest tests, offline, a few seconds (`python -m pytest`), plus `pyflakes churn tests`. Each key function, the SQL life table and the sample-size formula were deliberately broken and the tests caught it. No CI yet (E18) |
 | Docs numbers | `results/summary.json` holds every headline number (E6). **README and FINDINGS are stale:** they still show the pre-Phase-2 figures ($15.9k, $68.2k, 1,235 customers, 170% ROI, and the old recommendation 3). They get regenerated from `summary.json` in Phase 4 (E16, E17). Do not publish before then |
 | Dashboard | None yet (E15) |
 | Prep file | `Portfolio Reference/ChurnPrediction_InterviewPrep.md` (outside the repo) |
@@ -63,6 +63,7 @@ order.
 | 9 Dec 2026 | Replan agreed: E1–E19 in `docs/future_enhancements.md` | `957d24d` |
 | 9 Dec 2026 | Phase 1: `churn/` package, 34 tests, pinned tuning parameters, `summary.json`; notebooks moved to `notebooks/` and rewired; logistic regression seeded | see git log |
 | 9 Dec 2026 | Phase 2: one 24-month discounted value horizon; survival-based value at risk; survival risk for targeting with the classifier as a cross-check; Q3 delayed-entry reading tested and rejected; AFT check; ratio sensitivity; `docs/methodology.md` | see git log |
+| 10 Dec 2026 | Phase 3: notebook 06 (churn reasons, CLTV, leakage, past offers), DuckDB SQL layer + notebook 08, `churn/experiment.py` + notebook 07 (save-rate holdout design); `p_churn_3m`/`6m` added to the survival outputs; headline numbers of 00–05 unchanged | see git log |
 
 ---
 
@@ -79,16 +80,18 @@ order.
 | 9 Dec 2026 | Targeting uses survival value at risk (`save_rate × VaR > offer`); the classifier is a cross-check | The old `p_classifier × save × CLV` double-counted churn and mixed horizons |
 | 9 Dec 2026 | Matrix axes: 24-month risk (cut 50%) × full value (cut at the median) | CLV on the value axis shares a component with risk |
 | 9 Dec 2026 | Stratified Cox + tail extension stays; AFT is a documented check | Log-normal AFT fits contract types worse; same average value at risk |
+| 10 Dec 2026 | IBM's CLTV is reported as *not* validating our CLV, rather than forced into a validation | It tracks tenure, not future margin (Spearman 0.19 with our CLV) |
+| 10 Dec 2026 | Experiment primary metric: 12-month churn, intention to treat (not 90-day retention as planned) | Over 3 months the list has too few churners: about 7 waves to detect break-even |
+| 10 Dec 2026 | Reason buckets (offer can address / service fix / unknown / cannot be prevented) are a stated judgement in `data.REASON_BUCKETS` | IBM gives categories, not what an offer can change |
 
 ---
 
 ## 5 · Next steps, in order
 
-Phases 0 (E1, E2), 1 (E3–E6) and 2 (E7–E11) are done.
+Phases 0 (E1, E2), 1 (E3–E6), 2 (E7–E11) and 3 (E12–E14) are done.
 
-1. **Phase 3 (E12–E14):** churn reasons and CLTV, the SQL layer, the experiment notebook.
-2. **Phase 4 (E15–E17):** dashboard, `build_docs.py`, README and FINDINGS rewrite.
-3. **Phase 5 (E18–E19):** CI, then publish (licence check, secret scan, owner's approval).
+1. **Phase 4 (E15–E17):** dashboard, `build_docs.py`, README and FINDINGS rewrite. FINDINGS should gain the churn-reason, leakage and experiment findings (`summary.json` sections `ibm_extended`, `experiment`, `sql`).
+2. **Phase 5 (E18–E19):** CI, then publish (licence check of *both* Kaggle datasets, secret scan, owner's approval). CI cannot run notebook 06 without Kaggle access: run it with kagglehub anonymously, or skip 06 in CI and compare its section only locally.
 
 **Always, after any of the above:**
 - Re-run the affected notebooks.
@@ -136,6 +139,19 @@ which recovers the full 24-month value. Notebook 05 prices active customers by t
 **Check every number quoted in narrative against the output.** In Phase 2 two drafted claims were wrong
 and were corrected before committing: "risk and value are positively related" (r = +0.06) and "$26 a head".
 
+**Random-forest PR-AUC can wobble in the fifth decimal on the same machine.** Seen on 10 Dec 2026:
+0.654809 against 0.654855, with every dollar figure identical. scikit-learn's forest predicts with threads
+(`n_jobs=-1`) and sums tree outputs in no fixed order, which can flip near-tied scores. The committed value
+was kept. Fix if it matters: `set_params(n_jobs=1)` before `predict_proba`. The CI tolerance (E18) covers it.
+
+**IBM's `Offer` column is not an experiment.** Offers A–E map one-to-one onto tenure bands, so churn by
+offer is churn by tenure. Never present it as an offer effect.
+
+**Narrative drafts were wrong three more times in Phase 3,** and caught by checking against output: "a later
+quarter's snapshot" (not established), "even twice the assumed save rate would be missed" (the 3-month MDE is
+46%), and churn levels inflated because "the data miss earlier leavers" (that is the rejected E7 reading; the
+caveat is IBM over-sampling churners). Keep checking every sentence against the printed numbers.
+
 **Python 3.11 is not installed on the owner's Mac.** The venv uses 3.12, while the README says
 3.11+.
 
@@ -146,13 +162,14 @@ and were corrected before committing: "risk and value are positively related" (r
 | What | Where |
 |---|---|
 | Notebooks | `notebooks/` (run from there; they import the installed `churn` package) |
-| Shared code | `churn/`: config (all assumptions), data, costs, survival, targeting, models, results, plotting |
+| Shared code | `churn/`: config (all assumptions), data, costs, survival, targeting, experiment, sql, models, results, plotting |
+| SQL | `sql/01–04_*.sql`, run in order by `churn/sql.py`; DuckDB file `data/processed/churn.duckdb` (gitignored) |
 | Tests | `tests/` (pytest; synthetic fixtures in `conftest.py`) |
 | Pinned hyperparameters | `params/tuned_params.json` (03 rewrites it only with `RETUNE = True`) |
-| Headline numbers | `results/summary.json`: one section per notebook (eda, features, logistic, models, survival, clv) |
+| Headline numbers | `results/summary.json`: one section per notebook (eda, features, logistic, models, survival, clv, ibm_extended, experiment, sql) |
 | Plots | `plots/` (tracked) |
 | Raw and processed data | `data/` (gitignored, regenerated) |
-| IBM extended data | kagglehub cache: `ylchang/telco-customer-churn-1113` (5 files) and `yeanzc/telco-customer-churn-ibm-dataset` |
+| IBM extended data | `data/ibm_extended/` (3 of the 5 xlsx files, copied from the kagglehub cache of `ylchang/telco-customer-churn-1113`) |
 | Roadmap | `docs/future_enhancements.md` |
 | Method and reasoning | `docs/methodology.md` |
 | Original kickoff prompt | `_private/kickoff-customer-churn-prediction.md` (gitignored) |

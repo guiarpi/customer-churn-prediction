@@ -147,7 +147,64 @@ would share a component with the risk axis.
 the survival risk at 0.80. Weighted by value, 72% of its top 834 customers are on the
 expected-value list.
 
-## 6. Reproducibility
+## 6. What the extended release adds, and what it cannot (notebook 06)
+
+IBM's extended release (11.1.3) covers the same 7,043 customers. Every ID joins, and churn
+and monthly charges agree on every row. It adds four things.
+
+**Churn reasons.** About 56% of churners left over price or to a competitor, which an offer
+could address. About a third left over service, mostly the attitude of support staff, which
+needs a fix, not a discount. A few percent moved away or died. The grouping is a judgement,
+coded once in `data.REASON_BUCKETS`.
+- **The classifier cannot see reasons.** Churners it flags and churners it misses have the
+  same reason mix.
+- **The save-rate assumption looks optimistic.** If only offer-addressable churners can be
+  saved, the assumed 30% means saving about half of them.
+
+**IBM's CLTV.** It does not validate ours. It tracks tenure (Spearman 0.41) much more than
+the monthly bill (0.15), and correlates with our CLV at 0.19. IBM does not publish its
+formula. It reads as a backward-looking loyalty score, while ours is forward-looking margin.
+The value side is validated by notebook 04's own checks instead: calibration against
+Kaplan-Meier and the AFT comparison.
+
+**Leakage.** `Satisfaction Score` and `Churn Score` are excluded from every model
+(`data.LEAKAGE_COLUMNS`), and the data show why:
+- No churner has a churn score below 65.
+- Satisfaction scores of 1 and 2 belong only to churners, and 4 and 5 only to stayers.
+- Each separates churners better (AUC 0.94 and 0.95) than an honest model can (0.84 out of
+  fold).
+
+**Past offers.** IBM's `Offer` column is a tenure band. Offer E went only to customers in
+their first months and A only to the longest-standing, with no overlap. Churn by offer is
+churn by tenure, so these data say nothing about the save rate.
+
+## 7. Measuring the save rate (notebook 07)
+
+The save rate is assumed, and every money figure depends on it. Only a randomised holdout
+on the call list can measure it.
+- **Readout:** churn within a fixed window, intention to treat.
+- **Estimate:** save rate = 1 − churn(treated) / churn(holdout).
+- **Effect the test must detect:** the break-even save rate. Above it, the campaign pays.
+
+**Feasibility is the finding.** One wave of the 834-customer list cannot detect break-even
+(18.6%) at any readout window or split, because churn over a few months is rare even on a
+high-risk list. A 12-month window over three quarterly waves, with 80% of the list treated,
+can. It gives up the least assumed benefit to the holdout of the designs that can, and
+reaches a decision after about 18 months.
+
+**Safeguards:**
+- Assignment is a salted hash of the customer ID.
+- A sample-ratio check runs at assignment and at readout.
+- The decision rule (scale, stop, or run another wave) is fixed before launch. Its error
+  rates are simulated in the notebook.
+
+The power calculation uses the model's churn levels, which section 1 says are likely
+inflated. The plan is re-powered on the first wave's measured control churn.
+
+Once randomised data exist, an uplift model can target customers the offer actually changes.
+Notebook 06 suggests that is far from everyone.
+
+## 8. Reproducibility
 
 - All logic lives in the `churn/` package, which is covered by offline pytest tests. Each
   key function was deliberately broken to prove a test catches it.
@@ -156,8 +213,11 @@ expected-value list.
 - Across machines, the tree models still move by a few hundred dollars even with pinned
   parameters. Every other section reproduces exactly.
 - `requirements-lock.txt` records the exact versions behind the committed outputs.
+- The segment and call-list tables are rebuilt independently in DuckDB SQL (`sql/`,
+  notebook 08). The SQL Kaplan-Meier matches lifelines to about 1e-15, and the SQL call list
+  holds the same customers as notebook 05. Tests check both on synthetic data.
 
-## 7. What this does not do
+## 9. What this does not do
 
 **Not testable with this data**
 - **Time-based validation:** there are no dates, so the train/test split is stratified
@@ -170,6 +230,6 @@ expected-value list.
 - **What an offer does to future margin:** a saved customer is assumed to keep their bill.
   Discounts lower future margin.
 
-**Planned**
-- **Measuring the save rate:** a holdout experiment is designed in notebook 07 (planned,
-  E14).
+**Designed, not run**
+- **Measuring the save rate:** the holdout experiment is designed (notebook 07) but not run.
+  Until it is, the save rate is an assumption.

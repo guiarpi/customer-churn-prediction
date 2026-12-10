@@ -36,9 +36,9 @@ found in the review of 9 Dec 2026, not from generic best practice.
 | E9 | Survival risk and value at risk for targeting; classifier as a cross-check | 2 | ✅ done | 2–3 | High | Low | E7, E8 |
 | E10 | Parametric AFT models (Weibull / log-logistic / log-normal) as a check on the hand-made tail | 2 | ✅ done | 2–3 | Medium | Low | E7 |
 | E11 | Sensitivity on the offer cost ÷ save rate ratio | 2 | ✅ done | 1 | Low | Low | E8 |
-| E12 | Notebook 06: churn reasons and CLV validated against IBM's CLTV | 3 | planned | 3–4 | High | Low | E2, E8 |
-| E13 | DuckDB SQL layer: customers, life table, segments, call list | 3 | planned | 4–5 | Medium | Low | E3 |
-| E14 | Notebook 07: experiment design for measuring the save rate | 3 | planned | 3–4 | High | Low | E8 |
+| E12 | Notebook 06: churn reasons and CLV validated against IBM's CLTV | 3 | ✅ done | 3–4 | High | Low | E2, E8 |
+| E13 | DuckDB SQL layer: customers, life table, segments, call list | 3 | ✅ done | 4–5 | Medium | Low | E3 |
+| E14 | Notebook 07: experiment design for measuring the save rate | 3 | ✅ done | 3–4 | High | Low | E8 |
 | E15 | Retention dashboard on GitHub Pages (Jinja templates, ROI calculator) | 4 | planned | 6–8 | High | Medium | E6, E8 |
 | E16 | `build_docs.py`: README/FINDINGS numbers filled from `summary.json`, `--check` mode | 4 | planned | 2–3 | High | Low | E6 |
 | E17 | README and FINDINGS rewrite: embedded plots, limitations, fixed links | 4 | planned | 2–3 | High | Low | E15, E16 |
@@ -222,7 +222,7 @@ conservative of the two.
   same. For example, (20, 0.1), (40, 0.2) and (60, 0.3) all give 1,235.
 - Show one curve over that ratio, with net benefit scaled, instead of the 5×4 grid.
 
-## E12 — Notebook 06: churn reasons and CLV validation
+## E12 — Notebook 06: churn reasons and CLV validation ✅
 
 Uses the IBM extended data:
 - Churn reasons and categories by segment (contract, internet, payment).
@@ -231,7 +231,18 @@ Uses the IBM extended data:
 - Our survival CLV and value at risk against IBM's `CLTV`: rank correlation, the biggest disagreements, and why.
 - Why `Satisfaction Score` and `Churn Score` stay out of the models.
 
-## E13 — DuckDB SQL layer
+**Outcome (10 Dec 2026).** `data.load_extended()` caches the release in `data/ibm_extended/`.
+- The join is clean: every ID matches; churn and monthly charges agree on every row.
+  Contract differs for 265 active customers (month-to-month in Telco, longer in IBM).
+- About 56% of churners leave over price or to a competitor, which an offer could address;
+  about a third over service. The classifier cannot tell the reasons apart.
+- IBM's CLTV tracks tenure, not future margin (Spearman with our CLV 0.19), so it cannot
+  validate ours. Reported as a finding, not a validation.
+- Satisfaction and IBM's churn score separate churners almost perfectly: leakage, confirmed.
+- New finding: IBM's `Offer` column is a tenure band (A to E with no overlap), so past
+  offers say nothing about the save rate. This motivates E14.
+
+## E13 — DuckDB SQL layer ✅
 
 All queries live in `sql/*.sql` and are run by `churn/sql.py`. Tables:
 - `customers`
@@ -241,7 +252,12 @@ All queries live in `sql/*.sql` and are run by `churn/sql.py`. Tables:
 
 This ties the project to the analytics-engineering work in olist-data-platform.
 
-## E14 — Notebook 07: save-rate experiment
+**Outcome (10 Dec 2026).** Four SQL files, `churn/sql.py`, notebook 08 and six tests. The SQL
+Kaplan-Meier matches lifelines to about 1e-15 on the real data; the segment table and call
+list reproduce notebook 05 exactly. Assumptions reach SQL as DuckDB variables, so they still
+live only in `churn/config.py`. Also adds a `churn_by_segment` table with `ROLLUP` subtotals.
+
+## E14 — Notebook 07: save-rate experiment ✅
 
 Cross-references olist-product-analytics notebook 03:
 - **Hypotheses and metrics:** primary metric 90-day retention of contacted versus held-out
@@ -251,6 +267,19 @@ Cross-references olist-product-analytics notebook 03:
 - **Execution:** randomisation by salted hash, an SRM check, a decision rule fixed before
   launch, no peeking.
 - **Next step:** a short note on uplift modelling.
+
+**Outcome (10 Dec 2026).** `churn/experiment.py` (power, sample size, minimum detectable save
+rate, salted-hash assignment, SRM check, readout) with tests; notebook 07; `p_churn_3m` and
+`p_churn_6m` added to the survival outputs.
+- The planned 90-day metric was dropped: over 3 months the list has too few churners, and the
+  test would need about 7 waves to detect break-even. The primary metric is 12-month churn,
+  intention to treat.
+- Feasibility is the finding: one wave of the 834-customer list cannot detect the break-even
+  save rate (18.6%) at any window or split.
+- Recommended: 12-month window, three quarterly waves, 80% treated. Decision after about
+  18 months. If the model's churn levels are inflated, re-power after the first readout.
+- The decision rule (scale, stop, or extend) is fixed before launch, and its operating
+  characteristics are simulated.
 
 ## E15 — Retention dashboard
 
