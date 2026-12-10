@@ -91,7 +91,7 @@ order.
 
 ## 5 · Next steps, in order
 
-Phases 0 (E1, E2), 1 (E3–E6), 2 (E7–E11), 3 (E12–E14) and 4 (E15–E17) are done.
+All phases are done: 0 (E1, E2), 1 (E3–E6), 2 (E7–E11), 3 (E12–E14), 4 (E15–E17) and 5 (E18, E19).
 
 The roadmap is complete. Optional next steps, none started:
 1. Run the save-rate experiment (needs a real campaign), then replace the assumed save rate in `churn/config.py` and re-run 02–08.
