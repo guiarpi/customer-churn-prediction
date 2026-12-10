@@ -213,6 +213,9 @@ Notebook 06 suggests that is far from everyone.
 - Across machines, the tree models still move by a few hundred dollars even with pinned
   parameters. Every other section reproduces exactly.
 - `requirements-lock.txt` records the exact versions behind the committed outputs.
+- README, FINDINGS and the dashboard are generated from `results/summary.json`. A check fails
+  the build if a committed document drifts from the results, or if a verdict in the wording
+  (a tie, "most", "cannot detect") is no longer supported by the numbers.
 - The segment and call-list tables are rebuilt independently in DuckDB SQL (`sql/`,
   notebook 08). The SQL Kaplan-Meier matches lifelines to about 1e-15, and the SQL call list
   holds the same customers as notebook 05. Tests check both on synthetic data.

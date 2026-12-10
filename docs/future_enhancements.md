@@ -39,9 +39,9 @@ found in the review of 9 Dec 2026, not from generic best practice.
 | E12 | Notebook 06: churn reasons and CLV validated against IBM's CLTV | 3 | ✅ done | 3–4 | High | Low | E2, E8 |
 | E13 | DuckDB SQL layer: customers, life table, segments, call list | 3 | ✅ done | 4–5 | Medium | Low | E3 |
 | E14 | Notebook 07: experiment design for measuring the save rate | 3 | ✅ done | 3–4 | High | Low | E8 |
-| E15 | Retention dashboard on GitHub Pages (Jinja templates, ROI calculator) | 4 | planned | 6–8 | High | Medium | E6, E8 |
-| E16 | `build_docs.py`: README/FINDINGS numbers filled from `summary.json`, `--check` mode | 4 | planned | 2–3 | High | Low | E6 |
-| E17 | README and FINDINGS rewrite: embedded plots, limitations, fixed links | 4 | planned | 2–3 | High | Low | E15, E16 |
+| E15 | Retention dashboard on GitHub Pages (Jinja templates, ROI calculator) | 4 | ✅ done | 6–8 | High | Medium | E6, E8 |
+| E16 | `build_docs.py`: README/FINDINGS numbers filled from `summary.json`, `--check` mode | 4 | ✅ done | 2–3 | High | Low | E6 |
+| E17 | README and FINDINGS rewrite: embedded plots, limitations, fixed links | 4 | ✅ done | 2–3 | High | Low | E15, E16 |
 | E18 | CI: tests on 3.11–3.13; full notebook run + docs check | 5 | planned | 2–3 | High | Medium | E4, E16 |
 | E19 | Publish: GitHub repo, Pages, profile README, prep-file milestone | 5 | planned | 1–2 | High | Low | everything above |
 
@@ -281,7 +281,7 @@ rate, salted-hash assignment, SRM check, readout) with tests; notebook 07; `p_ch
 - The decision rule (scale, stop, or extend) is fixed before launch, and its operating
   characteristics are simulated.
 
-## E15 — Retention dashboard
+## E15 — Retention dashboard ✅
 
 `build_dashboard.py` builds `docs/dashboard.html` from Jinja templates and `summary.json`.
 Never hand-edit the output. Contents:
@@ -292,12 +292,25 @@ Never hand-edit the output. Contents:
   per-customer JSON with no customer IDs.
 - Call-list preview.
 
-## E16 — `build_docs.py`
+**Outcome (10 Dec 2026).** `build_dashboard.py` writes `docs/index.html` (so Pages serves it at
+the site root, not `docs/dashboard.html`) from `templates/dashboard.html.j2`, `summary.json`
+and the SQL layer's tables. The page is self-contained (180 KB, no CDN, no customer IDs),
+with light and dark themes and a data table under every chart. The calculator reproduces all
+seven offer-cost × save-rate scenarios of notebook 05 exactly. `--check` and a test catch drift.
+
+## E16 — `build_docs.py` ✅
 
 - README and FINDINGS carry tokens that are filled from `summary.json`.
 - `--check` fails if the committed docs differ from what the current results would produce.
 
-## E17 — README and FINDINGS rewrite
+**Outcome (10 Dec 2026).** Rather than tokens inside the documents, README and FINDINGS are
+rendered from `templates/*.md.j2` (`churn/report.py`; Jinja with strict undefined values, so
+a missing number fails the build). A second guard, `report.claim_checks()`, tests the wording
+against the numbers ("a tie", "most leavers", "one wave cannot detect break-even"), so a re-run
+that flips a verdict fails the build instead of leaving old prose in place. A pytest test runs
+both checks.
+
+## E17 — README and FINDINGS rewrite ✅
 
 - **Images:** a hero image and 2–3 embedded plots.
 - **Limitations:** the snapshot and Q3 window, the assumed economics, the tail.
@@ -308,6 +321,13 @@ Never hand-edit the output. Contents:
   - It says 285 high-risk, low-value customers aren't worth an offer.
   - The expected-value rule skips only 39 of them.
   - Rewrite it from the new numbers.
+
+**Outcome (10 Dec 2026).** Both rewritten on the Phase 2–3 numbers, with the dashboard
+screenshot as the hero, a limitations section and fixed links (cost-sensitive-fraud-detection,
+ga4-product-analytics, olist). Recommendation 3 now names the 76 high-risk customers below
+the expected-value line, not 285. The headline recommendation changed: make the offer with a
+20% holdout to measure the save rate, rather than "priority first, widen later". Plots were
+not embedded beyond the hero; the dashboard carries the charts.
 
 ## E18 — CI
 
