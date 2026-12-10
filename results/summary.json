@@ -322,6 +322,79 @@
       "PaymentMethod_Mailed check": -0.091683
     }
   },
+  "experiment": {
+    "call_list_customers": 834,
+    "break_even_save_rate": 0.185642,
+    "assumed_save_rate": 0.3,
+    "baseline_churn": {
+      "3": 0.100351,
+      "6": 0.183342,
+      "12": 0.326386,
+      "24": 0.545187
+    },
+    "one_wave_best_mde": 0.23848,
+    "one_wave_mde_3m_50": 0.457908,
+    "one_wave_mde_12m_50": 0.23848,
+    "customers_needed_50_50": {
+      "3": 5896,
+      "6": 2958,
+      "12": 1402
+    },
+    "chosen": {
+      "window_months": 12.0,
+      "waves": 3.0,
+      "treat_share": 0.8,
+      "customers": 2502.0,
+      "mde_save_rate": 0.173091,
+      "power_at_break_even": 0.847276,
+      "forgone_benefit": 18495.287983,
+      "months_to_decision": 18.0,
+      "mde_if_churn_halved": 0.262019,
+      "power_at_break_even_if_halved": 0.540535
+    },
+    "fastest": {
+      "window_months": 12.0,
+      "waves": 2.0,
+      "treat_share": 0.5,
+      "customers": 1668.0,
+      "mde_save_rate": 0.170614,
+      "forgone_benefit": 30825.479972,
+      "months_to_decision": 15.0
+    },
+    "srm_p_wave1": 0.716168,
+    "rehearsal": {
+      "churn_treat": 0.229955,
+      "churn_control": 0.348748,
+      "save_rate": 0.340627,
+      "ci_low": 0.256858,
+      "ci_high": 0.414954,
+      "p_value": 0.0,
+      "decision": "Scale the campaign",
+      "note": "simulated outcomes, not a result"
+    },
+    "operating_characteristics": {
+      "true save rate 0%": {
+        "Scale the campaign": 0.001,
+        "Stop the offer": 0.9415,
+        "Run another wave": 0.0575
+      },
+      "true save rate 10%": {
+        "Scale the campaign": 0.0435,
+        "Stop the offer": 0.46,
+        "Run another wave": 0.4965
+      },
+      "true save rate 19%": {
+        "Scale the campaign": 0.451,
+        "Stop the offer": 0.0545,
+        "Run another wave": 0.4945
+      },
+      "true save rate 30%": {
+        "Scale the campaign": 0.9625,
+        "Stop the offer": 0.0005,
+        "Run another wave": 0.037
+      }
+    }
+  },
   "features": {
     "n_features": 27,
     "features": [
@@ -376,6 +449,76 @@
       "7": 0.224852,
       "8": 0.124051,
       "9": 0.052885
+    }
+  },
+  "ibm_extended": {
+    "agreement": {
+      "customers_joined": 7043,
+      "churn": 1.0,
+      "tenure": 0.998438,
+      "monthly_charges": 1.0,
+      "contract": 0.962374
+    },
+    "contract_mismatches": 265,
+    "contract_mismatch_churn_rate": 0.0,
+    "churners": 1869,
+    "category_share": {
+      "Competitor": 0.449973,
+      "Attitude": 0.168004,
+      "Dissatisfaction": 0.162119,
+      "Price": 0.112895,
+      "Other": 0.107009
+    },
+    "top_reasons": {
+      "Competitor had better devices": 313,
+      "Competitor made better offer": 311,
+      "Attitude of support person": 220,
+      "Don't know": 130,
+      "Competitor offered more data": 117
+    },
+    "bucket_share": {
+      "Offer can address": 0.562868,
+      "Service fix": 0.330123,
+      "Unknown": 0.079187,
+      "Cannot be prevented": 0.027822
+    },
+    "no_internet_category_share": {
+      "Attitude": 0.371681,
+      "Price": 0.327434,
+      "Competitor": 0.19469,
+      "Dissatisfaction": 0.079646,
+      "Other": 0.026549
+    },
+    "classifier_flag_share_of_churners": 0.802568,
+    "offer_addressable_share_flagged": 0.568,
+    "offer_addressable_share_missed": 0.542005,
+    "implied_save_rate_of_addressable": 0.532985,
+    "spearman_ibm_cltv": {
+      "clv": 0.187518,
+      "full_value": 0.150138,
+      "value_at_risk": -0.140057,
+      "MonthlyCharges": 0.150138,
+      "tenure": 0.408678,
+      "TotalCharges": 0.339908,
+      "p_churn_24m": -0.207391,
+      "referrals": 0.116629
+    },
+    "clv_same_quintile_share": 0.232702,
+    "auc": {
+      "ibm_churn_score": 0.942763,
+      "satisfaction": 0.950402,
+      "logistic_oof": 0.842869
+    },
+    "churner_min_ibm_churn_score": 65,
+    "stayer_max_ibm_churn_score": 80,
+    "offers_are_tenure_bands": true,
+    "offer_churn_rate": {
+      "None": 0.271086,
+      "Offer A": 0.067308,
+      "Offer B": 0.122573,
+      "Offer C": 0.228916,
+      "Offer D": 0.267442,
+      "Offer E": 0.529193
     }
   },
   "logistic": {
@@ -680,6 +823,20 @@
         "reg_lambda": 0.1568
       }
     }
+  },
+  "sql": {
+    "tables": [
+      "call_list",
+      "churn_by_segment",
+      "customers",
+      "life_table",
+      "segment_summary",
+      "segments"
+    ],
+    "km_max_abs_diff_vs_lifelines": 0.0,
+    "call_list_customers": 834,
+    "call_list_matches_python": true,
+    "customers_for_half_benefit": 191
   },
   "survival": {
     "events": 1869,
